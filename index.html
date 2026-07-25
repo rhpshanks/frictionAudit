@@ -951,5 +951,18 @@ if(hp){ FA.at(parseFloat(hp[1])); }
 
 })();
 </script>
+
+<!-- Vercel Web Analytics.
+     Serves only once this is deployed on Vercel and Web Analytics is enabled for
+     the project in the dashboard; enabling adds the /_vercel/insights/* routes.
+     Vercel also mints a project specific path, and their docs prefer it because a
+     plain /_vercel/ path is easier for blockers to spot. To swap it in, take the
+     unique path from the dashboard snippet and replace the src below.
+     This is the page's only request to a third party. -->
+<script>
+  window.va = window.va || function(){ (window.vaq = window.vaq || []).push(arguments); };
+</script>
+<script defer src="/_vercel/insights/script.js"></script>
+
 </body>
 </html>
