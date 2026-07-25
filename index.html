@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FrictionAudit — find what slows your users down</title>
+<meta name="description" content="A fixed price teardown of your signup, payment and mobile flow. Video walkthrough plus a ranked fix list, back within 48 hours.">
+<meta name="theme-color" content="#0A0E14">
+<meta property="og:title" content="FrictionAudit">
+<meta property="og:description" content="A fixed price teardown of your signup, payment and mobile flow. Back within 48 hours.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230A0E14'/%3E%3Ccircle cx='16' cy='12' r='5' fill='%236FD9E8'/%3E%3Cpath d='M6 24h20' stroke='%23FFB347' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E">
+
+<style>
+/* ============================================================
+   FA design tokens  (SOP FA-SOP-VIS-001 §6, §7)
+   ============================================================ */
+:root{
+  --base-night:#0A0E14;
+  --slate-deep:#131A24;
+  --slate-line:#1E2733;
+  --ice-white:#F2F7FA;
+  --glacier:#6FD9E8;
+  --signal-amber:#FFB347;
+  --alert-coral:#FF6B5A;
+  --steel-muted:#7A8A99;
+
+  --display:"Space Grotesk",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --body:"Inter",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+
+  --ease:cubic-bezier(.22,1,.36,1);
+  --pad:clamp(20px,5vw,64px);
+}
+
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:auto;-webkit-text-size-adjust:100%}
+body{
+  margin:0;background:var(--base-night);color:var(--ice-white);
+  font-family:var(--body);font-size:16px;line-height:1.55;
+  -webkit-font-smoothing:antialiased;
+}
+a{color:var(--glacier);text-decoration:none}
+a:hover{text-decoration:underline}
+:focus-visible{outline:2px solid var(--glacier);outline-offset:3px;border-radius:4px}
+
+h1,h2,h3{font-family:var(--display);font-weight:700;letter-spacing:-.02em;margin:0 0 .5em;line-height:1.08}
+h1{font-size:clamp(34px,6.2vw,64px)}
+h2{font-size:clamp(27px,4.4vw,40px)}
+h3{font-size:20px;letter-spacing:-.01em}
+p{margin:0 0 1em;max-width:52ch}
+.lede{font-size:clamp(16px,2.1vw,20px);color:#C6D2DC}
+.eyebrow{
+  font-family:var(--mono);font-size:12px;letter-spacing:.16em;text-transform:uppercase;
+  color:var(--glacier);margin:0 0 18px;display:block;
+}
+
+/* ---------- top bar ---------- */
+.topbar{
+  position:fixed;inset:0 0 auto 0;z-index:40;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:16px var(--pad);
+  background:linear-gradient(to bottom,rgba(10,14,20,.92),rgba(10,14,20,0));
+  pointer-events:none;
+}
+.topbar > *{pointer-events:auto}
+.wordmark{
+  font-family:var(--display);font-weight:700;font-size:16px;letter-spacing:-.01em;
+  color:var(--ice-white);display:flex;align-items:center;gap:9px;
+}
+.wordmark:hover{text-decoration:none}
+.wordmark i{
+  width:11px;height:11px;border-radius:50%;background:var(--glacier);
+  box-shadow:0 0 14px rgba(111,217,232,.75);display:block;
+}
+.wordmark span{color:var(--steel-muted);font-weight:500}
+
+.btn{
+  font-family:var(--body);font-weight:600;font-size:14px;
+  padding:11px 20px;border-radius:999px;border:1px solid var(--glacier);
+  color:var(--base-night);background:var(--glacier);
+  display:inline-block;transition:transform .24s var(--ease),box-shadow .24s var(--ease);
+  cursor:pointer;
+}
+.btn:hover{text-decoration:none;transform:translateY(-2px);box-shadow:0 8px 26px rgba(111,217,232,.28)}
+.btn-ghost{background:transparent;color:var(--glacier)}
+.btn-ghost:hover{box-shadow:0 8px 26px rgba(111,217,232,.14)}
+
+/* ---------- scene ---------- */
+#scene{position:absolute;inset:0;z-index:0}
+#scene canvas{display:block;width:100%;height:100%}
+.noscene{display:none}
+
+/* ---------- fallback layout (no JS): everything readable, stacked ---------- */
+main{position:relative;z-index:10}
+.panel{
+  padding:clamp(56px,10vh,120px) var(--pad);
+  border-top:1px solid var(--slate-line);
+  max-width:1240px;margin:0 auto;
+}
+.panel:first-of-type{border-top:0;padding-top:120px}
+.panel-in{max-width:600px}
+.panel[data-side="right"] .panel-in{margin-left:auto}
+
+/* ---------- pinned layout (JS on) ---------- */
+body.js{background:var(--base-night)}
+body.js #scene{position:fixed}
+body.js #track{height:760vh}
+body.js main{
+  position:fixed;inset:0;z-index:10;pointer-events:none;
+  display:grid;place-items:center;
+}
+body.js .panel{
+  position:absolute;top:0;left:0;width:100%;height:100%;
+  display:flex;align-items:center;
+  padding:96px var(--pad) 120px;border:0;margin:0;max-width:none;
+  opacity:0;visibility:hidden;
+  will-change:opacity,transform;
+}
+body.js .panel-in{
+  width:min(600px,100%);
+  background:linear-gradient(135deg,rgba(19,26,36,.86),rgba(10,14,20,.62));
+  border:1px solid rgba(122,138,153,.18);
+  border-radius:18px;padding:clamp(22px,3.4vw,38px);
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  box-shadow:0 24px 60px rgba(0,0,0,.42);
+  pointer-events:auto;
+}
+body.js .panel[data-side="right"] .panel-in{margin-left:auto}
+body.js .panel[data-side="center"]{justify-content:center;align-items:flex-end;padding-bottom:6vh}
+body.js .noscene{display:none}
+
+/* ---------- inspect list ---------- */
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 18px;margin:22px 0 0}
+.cell{
+  border:1px solid var(--slate-line);border-radius:12px;padding:13px 15px;
+  background:rgba(10,14,20,.5);
+}
+.cell b{display:block;font-family:var(--display);font-size:15px;margin-bottom:2px}
+.cell span{font-size:13px;color:var(--steel-muted);line-height:1.4;display:block}
+
+/* ---------- deliverables ---------- */
+.dlist{list-style:none;margin:20px 0 0;padding:0}
+.dlist li{
+  position:relative;padding:0 0 0 30px;margin-bottom:13px;font-size:15px;color:#C6D2DC;
+}
+.dlist li::before{
+  content:"";position:absolute;left:0;top:7px;width:14px;height:14px;border-radius:50%;
+  border:2px solid var(--glacier);
+}
+.dlist li b{color:var(--ice-white);font-weight:600}
+
+/* ---------- price ---------- */
+.price{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin:6px 0 4px}
+.price .amount{font-family:var(--display);font-size:clamp(44px,8vw,72px);font-weight:700;letter-spacing:-.03em;line-height:1}
+.price .unit{font-family:var(--mono);font-size:13px;color:var(--steel-muted);letter-spacing:.06em}
+.intro{
+  display:inline-flex;align-items:center;gap:9px;font-family:var(--mono);font-size:12px;
+  letter-spacing:.05em;color:var(--signal-amber);border:1px solid rgba(255,179,71,.34);
+  border-radius:999px;padding:7px 14px;margin:14px 0 22px;
+}
+.intro i{width:7px;height:7px;border-radius:50%;background:var(--signal-amber);display:block}
+.cta-row{display:flex;gap:12px;flex-wrap:wrap;margin-top:8px}
+.fineprint{font-family:var(--mono);font-size:11.5px;color:var(--steel-muted);margin-top:18px;letter-spacing:.03em}
+
+/* ---------- proof slots ---------- */
+.slots{display:grid;gap:12px;margin:20px 0 0}
+.slot{
+  border:1px dashed rgba(122,138,153,.34);border-radius:12px;padding:16px 18px;
+  font-family:var(--mono);font-size:12.5px;color:var(--steel-muted);letter-spacing:.03em;
+}
+
+/* ---------- severity rail ---------- */
+.rail{
+  position:fixed;right:clamp(12px,2.2vw,26px);top:50%;transform:translateY(-50%);
+  z-index:30;display:none;width:132px;pointer-events:none;
+}
+body.js .rail{display:block}
+.rail-head{
+  font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--steel-muted);margin-bottom:10px;text-align:right;
+}
+.rail-bar{position:relative;height:min(46vh,320px);width:2px;background:rgba(122,138,153,.22);margin-left:auto;margin-right:9px}
+.rail-fill{position:absolute;top:0;left:0;width:100%;height:0;background:var(--glacier);box-shadow:0 0 10px rgba(111,217,232,.6)}
+.rail-dot{position:absolute;left:50%;width:9px;height:9px;border-radius:50%;background:var(--ice-white);transform:translate(-50%,-50%);box-shadow:0 0 12px rgba(242,247,250,.75)}
+.tick{position:absolute;right:0;transform:translate(14px,-50%);display:flex;align-items:center;gap:7px;flex-direction:row-reverse}
+.tick i{width:7px;height:7px;border-radius:2px;display:block;transition:transform .24s var(--ease)}
+.tick em{
+  font-family:var(--mono);font-size:9.5px;font-style:normal;letter-spacing:.09em;
+  text-transform:uppercase;color:var(--steel-muted);white-space:nowrap;
+}
+.tick.hit i{transform:scale(1.45)}
+.tick.done i{opacity:.4}
+.sev-high i{background:var(--alert-coral)}
+.sev-med i{background:var(--signal-amber)}
+
+/* ---------- scroll hint ---------- */
+.hint{
+  position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:30;
+  font-family:var(--mono);font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;
+  color:var(--steel-muted);display:none;align-items:center;gap:10px;
+}
+body.js .hint{display:flex}
+.hint b{display:block;width:24px;height:1px;background:var(--steel-muted)}
+
+/* ---------- footer ---------- */
+footer{
+  position:relative;z-index:10;border-top:1px solid var(--slate-line);
+  padding:34px var(--pad);display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;
+  font-family:var(--mono);font-size:11.5px;color:var(--steel-muted);letter-spacing:.04em;
+}
+body.js footer{display:none}
+
+@media (max-width:760px){
+  .grid2{grid-template-columns:1fr}
+  .rail{width:auto;right:8px}
+  .rail .tick em,.rail-head{display:none}
+  body.js .panel{align-items:flex-end;padding-bottom:88px}
+  body.js .panel-in{margin:0 auto!important}
+}
+
+@media (prefers-reduced-motion:reduce){
+  .btn{transition:none}
+  .tick i{transition:none}
+}
+</style>
+</head>
+
+<body>
+
+<a class="skip" href="#offer" style="position:absolute;left:-9999px">Skip to pricing</a>
+
+<header class="topbar">
+  <a class="wordmark" href="#top"><i></i>FRICTION<span>AUDIT</span></a>
+  <a class="btn" href="#offer">Book an audit</a>
+</header>
+
+<div id="scene" aria-hidden="true"></div>
+
+<div class="rail" aria-hidden="true">
+  <div class="rail-head">Snags marked</div>
+  <div class="rail-bar" id="railBar">
+    <div class="rail-fill" id="railFill"></div>
+    <div class="rail-dot" id="railDot" style="top:0"></div>
+  </div>
+</div>
+
+<div class="hint" id="hint"><b></b>Scroll</div>
+
+<div id="track">
+<main id="top">
+
+  <!-- 0 to 10% -->
+  <section class="panel" data-in="-.05" data-out=".115" data-side="left">
+    <div class="panel-in">
+      <span class="eyebrow">Fixed price teardown</span>
+      <h1>Find what is slowing your users down.</h1>
+      <p class="lede">I take your signup, payment and mobile flow apart, mark every snag, and hand back a ranked fix list you can act on the same day.</p>
+      <div class="cta-row">
+        <a class="btn" href="#offer">See the price</a>
+        <a class="btn btn-ghost" href="#offer">What you get</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- 10 to 30% -->
+  <section class="panel" data-in=".13" data-out=".295" data-side="right">
+    <div class="panel-in">
+      <span class="eyebrow">The cost of a snag</span>
+      <h2>Every snag costs you a signup.</h2>
+      <p class="lede">A visitor who hesitates does not tell you why. They leave, and the analytics only shows you the hole, never the cause.</p>
+      <p>Your team stopped seeing the flow months ago, because they built it. New eyes with a fixed list catch in one sitting what a roadmap keeps postponing.</p>
+    </div>
+  </section>
+
+  <!-- 30 to 50% -->
+  <section class="panel" data-in=".315" data-out=".485" data-side="left">
+    <div class="panel-in">
+      <span class="eyebrow">Six stages inspected</span>
+      <h2>What gets inspected.</h2>
+      <div class="grid2">
+        <div class="cell"><b>Landing</b><span>Clarity in four seconds, proof, primary action</span></div>
+        <div class="cell"><b>Signup</b><span>Field count, validation, error copy, dead ends</span></div>
+        <div class="cell"><b>Activation</b><span>Time to first real value, empty states</span></div>
+        <div class="cell"><b>Payment</b><span>Trust signals, card entry, surprise costs</span></div>
+        <div class="cell"><b>Mobile</b><span>Tap targets, keyboard behaviour, thumb reach</span></div>
+        <div class="cell"><b>Email</b><span>Welcome sequence, timing, reply path</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 50 to 70% -->
+  <section class="panel" data-in=".505" data-out=".675" data-side="right">
+    <div class="panel-in">
+      <span class="eyebrow">Delivered in 48 hours</span>
+      <h2>What lands in your inbox.</h2>
+      <ul class="dlist">
+        <li><b>A 15 to 25 minute recording</b> of me using your product cold, thinking aloud, stopping at every snag.</li>
+        <li><b>A ranked fix list</b> scored by effort against impact, so the cheap wins sit at the top.</li>
+        <li><b>Annotated screenshots</b> numbered to match the list, ready to paste into your tracker.</li>
+        <li><b>A severity tag</b> on each item: High, Medium or Low, written as words, never as colour alone.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- 70 to 85% -->
+  <section class="panel" id="offer" data-in=".695" data-out=".855" data-side="left">
+    <div class="panel-in">
+      <span class="eyebrow">One price, no call needed</span>
+      <div class="price"><span class="amount">$199</span><span class="unit">FLAT / PER AUDIT</span></div>
+      <div class="intro"><i></i>First three clients pay $99</div>
+      <p class="lede">Send the link, get the teardown back within two working days. No meeting, no retainer, no scope talk.</p>
+      <div class="cta-row">
+        <a class="btn" href="mailto:hello@frictionaudit.net?subject=Audit%20request">Book an audit</a>
+        <a class="btn btn-ghost" href="mailto:hello@frictionaudit.net?subject=Question">Ask a question</a>
+      </div>
+      <p class="fineprint">Payment on delivery for the first three clients. If the list gives you nothing worth building, you pay nothing.</p>
+    </div>
+  </section>
+
+  <!-- 85 to 100% -->
+  <section class="panel" data-in=".875" data-out="1.01" data-side="center">
+    <div class="panel-in">
+      <span class="eyebrow">Proof</span>
+      <h2>Smooth beats clever.</h2>
+      <p class="lede">Client words land here once the first audits ship. Nothing invented sits on this page in the meantime.</p>
+      <div class="slots">
+        <div class="slot">Testimonial slot 1 // replace after audit one</div>
+        <div class="slot">Testimonial slot 2 // replace after audit two</div>
+        <div class="slot">Testimonial slot 3 // replace after audit three</div>
+      </div>
+      <div class="cta-row" style="margin-top:22px">
+        <a class="btn" href="mailto:hello@frictionaudit.net?subject=Audit%20request">Book an audit</a>
+      </div>
+    </div>
+  </section>
+
+</main>
+</div>
+
+<footer>
+  <span>FRICTIONAUDIT.NET</span>
+  <span>hello@frictionaudit.net</span>
+  <span>Built to load fast. It would be embarrassing otherwise.</span>
+</footer>
+
+<script>
+(function(){
+"use strict";
+
+/* ============================================================
+   FA spatial hero: "The Descent"
+   Canvas 2D with a hand rolled perspective projection.
+   Zero network calls, zero libraries, static geometry precomputed once.
+   ============================================================ */
+
+var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+var host = document.getElementById("scene");
+var canvas = document.createElement("canvas");
+var ctx = canvas.getContext && canvas.getContext("2d", {alpha:false});
+if(!ctx){ return; }              // no canvas: plain stacked page stays as is
+host.appendChild(canvas);
+document.body.classList.add("js");
+
+/* ---------- tokens mirrored into JS ---------- */
+var C = {
+  night:[10,14,20], slate:[19,26,36], ice:[242,247,250],
+  glacier:[111,217,232], amber:[255,179,71], coral:[255,107,90], steel:[122,138,153]
+};
+function rgb(c,a){ return "rgba("+(c[0]|0)+","+(c[1]|0)+","+(c[2]|0)+","+(a===undefined?1:a)+")"; }
+function mix(a,b,k){ k=k<0?0:k>1?1:k; return [a[0]+(b[0]-a[0])*k, a[1]+(b[1]-a[1])*k, a[2]+(b[2]-a[2])*k]; }
+function clamp(v,lo,hi){ return v<lo?lo:v>hi?hi:v; }
+
+/* ---------- snag markers (SOP §10) ---------- */
+var SNAGS = [
+  {t:0.150, sev:"High",   label:"No value above the fold"},
+  {t:0.265, sev:"High",   label:"Signup asks for 7 fields"},
+  {t:0.380, sev:"Medium", label:"Verify mail blocks first use"},
+  {t:0.495, sev:"High",   label:"Card asked before value"},
+  {t:0.600, sev:"Medium", label:"Tap targets below 44px"}
+];
+
+/* ---------- track geometry ---------- */
+var N = 260;                      // sample count, trimmed on small screens below
+var HALF = 2.6;                   // track half width
+var samples = [];
+
+function trackPos(t){
+  return {
+    x: 3.6*Math.sin(t*3.9) + 0.85*Math.sin(t*9.2),
+    y: 14 - 26*t + 1.1*Math.sin(t*6.4),
+    z: 74*t
+  };
+}
+function hash(i){ var s = Math.sin(i*12.9898)*43758.5453; return s - Math.floor(s); }
+
+function buildTrack(){
+  samples.length = 0;
+  for(var i=0;i<=N;i++){
+    var t = i/N;
+    var p = trackPos(t);
+    var q = trackPos(Math.min(1, t+0.004));
+    var tx = q.x-p.x, ty = q.y-p.y, tz = q.z-p.z;
+    var tl = Math.sqrt(tx*tx+ty*ty+tz*tz) || 1;
+    tx/=tl; ty/=tl; tz/=tl;
+    // right = normalise(cross(tangent, worldUp))
+    var rx = tz*0 - ty*0, ry = 0, rz = 0;
+    rx = ty*0 - tz*1; ry = tz*0 - tx*0; rz = tx*1 - ty*0;   // cross(T,(0,1,0))
+    var rl = Math.sqrt(rx*rx+ry*ry+rz*rz) || 1;
+    rx/=rl; ry/=rl; rz/=rl;
+    samples.push({
+      t:t, p:p, rx:rx, ry:ry, rz:rz,
+      bump:(hash(i)-0.5)*0.62,            // vertical grit on the unresurfaced part
+      wob:(hash(i+77)-0.5)*0.42           // lateral grit
+    });
+  }
+}
+
+/* ---------- camera ---------- */
+var cam = {eye:{x:0,y:0,z:0}, fx:0,fy:0,fz:0, ux:0,uy:0,uz:0, rx:0,ry:0,rz:0, focal:0};
+function setCamera(eye, target, fovDeg, h){
+  var fx=target.x-eye.x, fy=target.y-eye.y, fz=target.z-eye.z;
+  var fl=Math.sqrt(fx*fx+fy*fy+fz*fz)||1; fx/=fl; fy/=fl; fz/=fl;
+  var rx=fy*0-fz*1, ry=fz*0-fx*0, rz=fx*1-fy*0;             // cross(F,(0,1,0))
+  var rl=Math.sqrt(rx*rx+ry*ry+rz*rz)||1; rx/=rl; ry/=rl; rz/=rl;
+  var ux=ry*fz-rz*fy, uy=rz*fx-rx*fz, uz=rx*fy-ry*fx;       // cross(R,F)
+  cam.eye=eye; cam.fx=fx;cam.fy=fy;cam.fz=fz;
+  cam.rx=rx;cam.ry=ry;cam.rz=rz; cam.ux=ux;cam.uy=uy;cam.uz=uz;
+  cam.focal=(h/2)/Math.tan(fovDeg*Math.PI/360);
+}
+var W=0,H=0;
+function project(p){
+  var dx=p.x-cam.eye.x, dy=p.y-cam.eye.y, dz=p.z-cam.eye.z;
+  var zc = dx*cam.fx+dy*cam.fy+dz*cam.fz;
+  if(zc < 0.35) return null;
+  var xc = dx*cam.rx+dy*cam.ry+dz*cam.rz;
+  var yc = dx*cam.ux+dy*cam.uy+dz*cam.uz;
+  var s = cam.focal/zc;
+  return {x:W/2 + xc*s, y:H/2 - yc*s, z:zc, s:s};
+}
+
+/* ---------- mist ---------- */
+var mist=[];
+function buildMist(count){
+  mist.length=0;
+  for(var i=0;i<count;i++){
+    var t=Math.random();
+    var b=trackPos(t);
+    mist.push({
+      x:b.x + (Math.random()-0.5)*30,
+      y:b.y + (Math.random()-0.5)*16,
+      z:b.z + (Math.random()-0.5)*10,
+      r:0.28+Math.random()*1.05,
+      ph:Math.random()*6.283
+    });
+  }
+}
+
+/* ---------- sizing ---------- */
+var dpr=1, small=false;
+function resize(){
+  var w = host.clientWidth || window.innerWidth;
+  var h = host.clientHeight || window.innerHeight;
+  small = w < 760;
+  dpr = Math.min(window.devicePixelRatio||1, small?1.5:2);
+  W=w; H=h;
+  canvas.width = Math.round(w*dpr);
+  canvas.height = Math.round(h*dpr);
+  canvas.style.width = w+"px";
+  canvas.style.height = h+"px";
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  N = small?170:260;
+  buildTrack();
+  buildMist(small?42:90);
+}
+
+/* ---------- scroll progress ---------- */
+var target=0, prog=0, pinned=false;   // pinned: a state was set by hand, hold it until a real scroll
+function readScroll(){
+  if(pinned) return;
+  var max = document.documentElement.scrollHeight - window.innerHeight;
+  target = max>0 ? clamp(window.pageYOffset/max, 0, 1) : 0;
+  if(reduced) prog = target;
+}
+
+/* ---------- panels ---------- */
+var panels=[].map.call(document.querySelectorAll(".panel"), function(el){
+  return {el:el, a:parseFloat(el.getAttribute("data-in")), b:parseFloat(el.getAttribute("data-out")), vis:-1};
+});
+function bandAlpha(p,a,b){
+  var m=0.010;   // half the gap between bands, so two cards never share the screen
+  if(p<a-m||p>b+m) return 0;
+  if(p<a+m) return clamp((p-(a-m))/(2*m),0,1);
+  if(p>b-m) return clamp(((b+m)-p)/(2*m),0,1);
+  return 1;
+}
+var activeIdx=-2, activeRect=null;
+function paintPanels(p){
+  var top=-1, best=0.15;
+  for(var i=0;i<panels.length;i++){
+    var q=panels[i], a=bandAlpha(p,q.a,q.b);
+    if(a>best){ best=a; top=i; }        // whichever card leads, even mid crossfade
+    if(a!==q.vis){
+      q.el.style.opacity=a.toFixed(3);
+      q.el.style.visibility = a<0.02 ? "hidden" : "visible";
+      q.el.style.transform = reduced ? "none" : "translateY("+((1-a)*22).toFixed(1)+"px)";
+      q.vis=a;
+    }
+  }
+  /* the copy card owns its half of the screen: markers keep their labels clear of it.
+     measured only when the live panel changes, never every frame */
+  if(top!==activeIdx){
+    activeIdx=top;
+    activeRect = top<0 ? null : panels[top].el.querySelector(".panel-in").getBoundingClientRect();
+  }
+}
+function clearOfPanel(x,y,w,h){
+  if(!activeRect) return true;
+  return x+w < activeRect.left-10 || x > activeRect.right+10 || y+h < activeRect.top-10 || y > activeRect.bottom+10;
+}
+
+/* ---------- severity rail ---------- */
+var railFill=document.getElementById("railFill"), railDot=document.getElementById("railDot"), railBar=document.getElementById("railBar");
+var ticks=[];
+(function(){
+  for(var i=0;i<SNAGS.length;i++){
+    var s=SNAGS[i];
+    var d=document.createElement("div");
+    d.className="tick "+(s.sev==="High"?"sev-high":"sev-med");
+    d.style.top=(s.t*100).toFixed(2)+"%";
+    d.innerHTML='<i></i><em>'+s.sev+'</em>';
+    railBar.appendChild(d);
+    ticks.push(d);
+  }
+})();
+function paintRail(p){
+  railFill.style.height=(p*100).toFixed(2)+"%";
+  railDot.style.top=(p*100).toFixed(2)+"%";
+  for(var i=0;i<ticks.length;i++){
+    var d=Math.abs(p-SNAGS[i].t);
+    ticks[i].className="tick "+(SNAGS[i].sev==="High"?"sev-high":"sev-med")
+      + (d<0.018?" hit":"") + (p>SNAGS[i].t+0.006?" done":"");
+  }
+}
+var hint=document.getElementById("hint");
+
+/* ============================================================
+   draw
+   ============================================================ */
+var t0=performance.now();
+function draw(now){
+  if(W<2||H<2) return;
+  var time=(now-t0)/1000;
+  var p=prog;
+  var sphereT = clamp(0.045 + p*0.945, 0, 1);
+
+  ctx.fillStyle=rgb(C.night); ctx.fillRect(0,0,W,H);
+
+  /* horizon wash */
+  var g=ctx.createRadialGradient(W*0.5,H*0.42,0,W*0.5,H*0.42,Math.max(W,H)*0.72);
+  g.addColorStop(0,"rgba(23,42,54,0.55)");
+  g.addColorStop(0.55,"rgba(14,20,28,0.30)");
+  g.addColorStop(1,"rgba(10,14,20,0)");
+  ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+
+  /* camera rides behind and above the sphere, aimed well down the run */
+  var camT=clamp(sphereT-0.105,0,1);
+  var cp=trackPos(camT), lp=trackPos(clamp(sphereT+0.155,0,1));
+  var lift = small?8.2:7.2;
+  /* the arrival sits above the closing card, so aim lower across the last stretch */
+  var endBias = clamp((p-0.78)/0.20,0,1)*4.6;
+  setCamera({x:cp.x*0.9, y:cp.y+lift, z:cp.z-8.4}, {x:lp.x*0.9, y:lp.y+1.1-endBias, z:lp.z}, small?62:54, H);
+
+  /* mist behind everything */
+  for(var m=0;m<mist.length;m++){
+    var q=mist[m];
+    var mp=project({x:q.x, y:q.y+(reduced?0:Math.sin(time*0.35+q.ph)*0.5), z:q.z});
+    if(!mp) continue;
+    var mr=q.r*mp.s*0.55;
+    if(mr<0.4||mr>90) continue;
+    var fade=clamp(1-(mp.z-6)/64,0,1);
+    ctx.fillStyle=rgb(C.steel, 0.05*fade);
+    ctx.beginPath(); ctx.arc(mp.x,mp.y,mr,0,6.283); ctx.fill();
+  }
+
+  /* ---- the track, painted far to near ---- */
+  var prev=null;
+  for(var i=N;i>=1;i--){
+    var s1=samples[i], s0=samples[i-1];
+    // resurfacing wave: 0 behind the sphere (smooth glass), 1 ahead (rough)
+    var r1=clamp((s1.t-sphereT)/0.05,0,1), r0=clamp((s0.t-sphereT)/0.05,0,1);
+    var e1=edges(s1,r1), e0=edges(s0,r0);
+    if(!e1||!e0) continue;
+    if(e0.mid.z<5.5 || e1.mid.z<5.5) continue;   // near clip: stops the slab blowing up under the camera
+    var rough=(r0+r1)*0.5;
+    var depth=clamp(1-(e0.mid.z-5)/60,0,1);
+    var base = mix(mix(C.glacier,C.slate,0.62), mix(C.steel,C.night,0.66), rough);
+    var col = mix(C.night, base, 0.25+0.75*depth);
+
+    ctx.beginPath();
+    ctx.moveTo(e0.l.x,e0.l.y); ctx.lineTo(e1.l.x,e1.l.y);
+    ctx.lineTo(e1.r.x,e1.r.y); ctx.lineTo(e0.r.x,e0.r.y); ctx.closePath();
+    ctx.fillStyle=rgb(col, 0.26+0.42*depth); ctx.fill();
+
+    /* glass highlight down the centre of the resurfaced stretch */
+    if(rough<0.85){
+      ctx.beginPath();
+      ctx.moveTo(e0.mid.x,e0.mid.y); ctx.lineTo(e1.mid.x,e1.mid.y);
+      ctx.lineWidth=Math.max(0.6, 2.1*e0.mid.s*0.16);
+      ctx.strokeStyle=rgb(C.ice, (1-rough)*0.16*depth); ctx.stroke();
+    }
+    /* rails */
+    ctx.beginPath();
+    ctx.moveTo(e0.l.x,e0.l.y); ctx.lineTo(e1.l.x,e1.l.y);
+    ctx.moveTo(e0.r.x,e0.r.y); ctx.lineTo(e1.r.x,e1.r.y);
+    ctx.lineWidth=Math.max(0.55, 1.5*e0.mid.s*0.12);
+    ctx.strokeStyle=rgb(mix(C.glacier,C.steel,rough), (0.10+0.42*(1-rough))*depth);
+    ctx.stroke();
+    prev=e1;
+  }
+
+  function edges(s,r){
+    var y=s.p.y + s.bump*r;
+    var w=HALF + s.wob*r*0.5;
+    var c={x:s.p.x + s.rx*s.wob*r*0.35, y:y, z:s.p.z};
+    var l=project({x:c.x - s.rx*w, y:y - Math.abs(s.bump)*r*0.3, z:c.z - s.rz*w});
+    var rr=project({x:c.x + s.rx*w, y:y - Math.abs(s.bump)*r*0.3, z:c.z + s.rz*w});
+    var mid=project(c);
+    if(!l||!rr||!mid) return null;
+    return {l:l,r:rr,mid:mid};
+  }
+
+  /* ---- dome shelter at the base ---- */
+  var dEnd=trackPos(1);
+  var dc=project({x:dEnd.x, y:dEnd.y-0.2, z:dEnd.z+2.4});
+  if(dc){
+    var R=6.2*dc.s;
+    if(R>2 && R<3000){
+      var arrive=clamp((p-0.72)/0.24,0,1);
+      var dg=ctx.createRadialGradient(dc.x,dc.y,R*0.05,dc.x,dc.y,R);
+      dg.addColorStop(0,rgb(C.glacier,0.05+0.34*arrive));
+      dg.addColorStop(0.6,rgb(mix(C.glacier,C.slate,0.7),0.04+0.20*arrive));
+      dg.addColorStop(1,"rgba(10,14,20,0)");
+      ctx.beginPath(); ctx.arc(dc.x,dc.y,R,Math.PI,0); ctx.closePath();
+      ctx.fillStyle=dg; ctx.fill();
+      /* igloo block courses */
+      ctx.lineWidth=Math.max(0.6,R*0.008);
+      for(var k=1;k<=4;k++){
+        var rr2=R*(k/4.6);
+        ctx.beginPath(); ctx.arc(dc.x,dc.y,rr2,Math.PI,0);
+        ctx.strokeStyle=rgb(C.glacier,(0.03+0.20*arrive)*(1-k*0.12)); ctx.stroke();
+      }
+      for(var a=1;a<8;a++){
+        var ang=Math.PI+ (a/8)*Math.PI;
+        ctx.beginPath();
+        ctx.moveTo(dc.x+Math.cos(ang)*R*0.22, dc.y+Math.sin(ang)*R*0.22);
+        ctx.lineTo(dc.x+Math.cos(ang)*R, dc.y+Math.sin(ang)*R);
+        ctx.strokeStyle=rgb(C.glacier,0.02+0.13*arrive); ctx.stroke();
+      }
+      ctx.beginPath(); ctx.arc(dc.x,dc.y,R,Math.PI,0);
+      ctx.lineWidth=Math.max(0.8,R*0.012);
+      ctx.strokeStyle=rgb(C.glacier,0.07+0.44*arrive); ctx.stroke();
+    }
+  }
+
+  /* ---- snag markers ---- */
+  for(var n=0;n<SNAGS.length;n++){
+    var sn=SNAGS[n], sp=trackPos(sn.t);
+    var diff=sphereT-sn.t;
+    var passed=diff>0;
+    var mk=project({x:sp.x, y:sp.y+1.75, z:sp.z});
+    var foot=project({x:sp.x, y:sp.y+0.05, z:sp.z});
+    if(!mk||!foot) continue;
+    var near=clamp(1-Math.abs(diff)/0.16,0,1);
+    if(near<=0.02) continue;
+    var col2 = passed ? C.glacier : (sn.sev==="High"?C.coral:C.amber);
+    var pulse = reduced?1:(0.82+0.18*Math.sin(time*3.1+n));
+    var rad = clamp(0.5*mk.s, 3, 46)*(passed?0.72:pulse);
+
+    ctx.beginPath(); ctx.moveTo(foot.x,foot.y); ctx.lineTo(mk.x,mk.y);
+    ctx.lineWidth=1.1; ctx.strokeStyle=rgb(col2,0.30*near); ctx.stroke();
+
+    /* strike flare as the sphere catches */
+    var hit=clamp(1-Math.abs(diff)/0.02,0,1);
+    if(hit>0){
+      var fg=ctx.createRadialGradient(foot.x,foot.y,0,foot.x,foot.y,rad*7*hit+4);
+      fg.addColorStop(0,rgb(sn.sev==="High"?C.coral:C.amber,0.55*hit));
+      fg.addColorStop(1,"rgba(10,14,20,0)");
+      ctx.fillStyle=fg; ctx.beginPath(); ctx.arc(foot.x,foot.y,rad*7*hit+4,0,6.283); ctx.fill();
+    }
+
+    ctx.beginPath(); ctx.arc(mk.x,mk.y,rad,0,6.283);
+    ctx.lineWidth=Math.max(1.1,rad*0.14);
+    ctx.strokeStyle=rgb(col2,0.5+0.45*near); ctx.stroke();
+    if(passed){
+      ctx.beginPath();
+      ctx.moveTo(mk.x-rad*0.42,mk.y); ctx.lineTo(mk.x-rad*0.08,mk.y+rad*0.34); ctx.lineTo(mk.x+rad*0.46,mk.y-rad*0.36);
+      ctx.lineWidth=Math.max(1,rad*0.17); ctx.strokeStyle=rgb(C.glacier,0.55+0.4*near); ctx.stroke();
+    }else{
+      ctx.beginPath(); ctx.arc(mk.x,mk.y,rad*0.26,0,6.283);
+      ctx.fillStyle=rgb(col2,0.5+0.4*near); ctx.fill();
+    }
+
+    /* label, only while the sphere is close and only on wide screens */
+    if(!small && near>0.45 && rad>7){
+      var txt=sn.sev.toUpperCase()+"  //  "+sn.label;
+      ctx.font='500 11px "JetBrains Mono", ui-monospace, Consolas, monospace';
+      var tw=ctx.measureText(txt).width, bw=tw+18, bh=19;
+      var by=mk.y-9;
+      var bx=mk.x+rad+11;                        // to the right by default
+      if(!clearOfPanel(bx,by,bw,bh)) bx=mk.x-rad-11-bw;   // otherwise flip to the left
+      if(clearOfPanel(bx,by,bw,bh) && bx>4 && bx+bw<W-4){
+        ctx.fillStyle="rgba(10,14,20,0.72)";
+        ctx.fillRect(bx,by,bw,bh);
+        ctx.fillStyle=rgb(col2,0.34*near); ctx.fillRect(bx,by,2,bh);
+        ctx.fillStyle=rgb(C.ice,0.55+0.4*near);
+        ctx.fillText(txt,bx+10,by+13.5);
+      }
+    }
+  }
+
+  /* ---- speed streaks once the stretch runs clean ---- */
+  if(!reduced && p>0.66){
+    var sp2=clamp((p-0.66)/0.18,0,1);
+    for(var v=0;v<14;v++){
+      var ang2=(v/14)*6.283 + time*0.6;
+      var d1=90+((v*37)%140), d2=d1+70*sp2;
+      ctx.beginPath();
+      ctx.moveTo(W/2+Math.cos(ang2)*d1, H/2+Math.sin(ang2)*d1*0.7);
+      ctx.lineTo(W/2+Math.cos(ang2)*d2, H/2+Math.sin(ang2)*d2*0.7);
+      ctx.strokeStyle=rgb(C.glacier,0.07*sp2); ctx.lineWidth=1.2; ctx.stroke();
+    }
+  }
+
+  /* ---- the sphere ---- */
+  var bp=trackPos(sphereT);
+  var stutter = 0;
+  for(var q2=0;q2<SNAGS.length;q2++){
+    var dd=Math.abs(sphereT-SNAGS[q2].t);
+    if(dd<0.02) stutter=Math.max(stutter, (1-dd/0.02));
+  }
+  var bpos=project({x:bp.x + (reduced?0:stutter*0.28*Math.sin(time*40)), y:bp.y+0.72+stutter*0.18, z:bp.z});
+  if(bpos){
+    var br=clamp(0.92*bpos.s, 4, 190);
+    var glowC = stutter>0.05 ? mix(C.glacier,C.amber,stutter) : C.glacier;
+    var gg=ctx.createRadialGradient(bpos.x,bpos.y,0,bpos.x,bpos.y,br*4.6);
+    gg.addColorStop(0,rgb(glowC,0.34));
+    gg.addColorStop(1,"rgba(10,14,20,0)");
+    ctx.fillStyle=gg; ctx.beginPath(); ctx.arc(bpos.x,bpos.y,br*4.6,0,6.283); ctx.fill();
+
+    var sg=ctx.createRadialGradient(bpos.x-br*0.35,bpos.y-br*0.4,br*0.05,bpos.x,bpos.y,br);
+    sg.addColorStop(0,rgb(C.ice,0.96));
+    sg.addColorStop(0.42,rgb(mix(C.ice,C.glacier,0.75),0.80));
+    sg.addColorStop(1,rgb(mix(C.glacier,C.slate,0.62),0.72));
+    ctx.beginPath(); ctx.arc(bpos.x,bpos.y,br,0,6.283); ctx.fillStyle=sg; ctx.fill();
+    ctx.lineWidth=Math.max(0.8,br*0.06);
+    ctx.strokeStyle=rgb(C.ice,0.34); ctx.stroke();
+    ctx.beginPath(); ctx.arc(bpos.x-br*0.34,bpos.y-br*0.38,br*0.22,0,6.283);
+    ctx.fillStyle="rgba(255,255,255,0.72)"; ctx.fill();
+  }
+
+  /* ---- vignette keeps the copy legible ---- */
+  var vg=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*0.3,W/2,H/2,Math.max(W,H)*0.78);
+  vg.addColorStop(0,"rgba(10,14,20,0)");
+  vg.addColorStop(1,"rgba(10,14,20,0.82)");
+  ctx.fillStyle=vg; ctx.fillRect(0,0,W,H);
+}
+
+/* ============================================================
+   loop
+   ============================================================ */
+function frame(now){
+  prog += (target-prog)*0.085;                 // Lenis style easing on the scroll value
+  if(Math.abs(target-prog)<0.0002) prog=target;
+  paintPanels(prog);                           // panels first: the scene reads their box to place labels
+  draw(now);
+  paintRail(prog);
+  hint.style.opacity = prog>0.03 ? "0" : "0.85";
+  requestAnimationFrame(frame);
+}
+function still(){                              // reduced motion: state follows scroll, nothing else moves
+  paintPanels(prog);
+  draw(performance.now());
+  paintRail(prog);
+  hint.style.opacity = prog>0.03 ? "0" : "0.85";
+}
+
+window.addEventListener("resize", function(){ resize(); readScroll(); if(reduced) still(); }, {passive:true});
+window.addEventListener("scroll", function(){ pinned=false; readScroll(); if(reduced) still(); }, {passive:true});
+window.addEventListener("load", function(){ resize(); readScroll(); if(reduced) still(); });
+
+/* layout can settle after this script runs (webfont swap, late paint, embedded viewers),
+   so re-measure whenever the host box changes size */
+if(window.ResizeObserver){
+  new ResizeObserver(function(){
+    if(host.clientWidth!==W || host.clientHeight!==H){ resize(); readScroll(); if(reduced) still(); }
+  }).observe(host);
+}
+
+resize();
+readScroll();
+prog=target;
+if(reduced){ still(); } else { requestAnimationFrame(frame); }
+
+/* QA handle (SOP §15). FA.at(0.42) paints one exact scroll state without touching
+   the scrollbar, FA.png() hands back that still. Used for social cards and for
+   the pre publish verification. Costs nothing at runtime. */
+window.FA = {
+  at:function(v){ pinned=true; target=prog=clamp(v,0,1); resize(); paintPanels(prog); draw(performance.now()); paintRail(prog); return {w:W,h:H,prog:prog}; },
+  png:function(){ return canvas.toDataURL("image/png"); }
+};
+/* #p=0.42 opens straight into that state, so any stage can be linked or captured */
+var hp=/[#&]p=([0-9.]+)/.exec(location.hash||"");
+if(hp){ FA.at(parseFloat(hp[1])); }
+
+})();
+</script>
+</body>
+</html>
