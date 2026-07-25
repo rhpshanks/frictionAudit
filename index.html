@@ -9,7 +9,7 @@
 <meta property="og:title" content="FrictionAudit">
 <meta property="og:description" content="A fixed price teardown of your signup, payment and mobile flow. Back within 48 hours.">
 <meta property="og:type" content="website">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230A0E14'/%3E%3Ccircle cx='16' cy='12' r='5' fill='%236FD9E8'/%3E%3Cpath d='M6 24h20' stroke='%23FFB347' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230A0E14'/%3E%3Cpath d='M5 22a11 11 0 0122 0z' fill='%236FD9E8'/%3E%3Cpath d='M5 22h22' stroke='%23FFB347' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E">
 
 <style>
 /* ============================================================
@@ -34,7 +34,7 @@
 }
 
 *,*::before,*::after{box-sizing:border-box}
-html{scroll-behavior:auto;-webkit-text-size-adjust:100%}
+html{-webkit-text-size-adjust:100%}
 body{
   margin:0;background:var(--base-night);color:var(--ice-white);
   font-family:var(--body);font-size:16px;line-height:1.55;
@@ -70,7 +70,7 @@ p{margin:0 0 1em;max-width:52ch}
 }
 .wordmark:hover{text-decoration:none}
 .wordmark i{
-  width:11px;height:11px;border-radius:50%;background:var(--glacier);
+  width:13px;height:8px;border-radius:13px 13px 0 0;background:var(--glacier);
   box-shadow:0 0 14px rgba(111,217,232,.75);display:block;
 }
 .wordmark span{color:var(--steel-muted);font-weight:500}
@@ -89,9 +89,25 @@ p{margin:0 0 1em;max-width:52ch}
 /* ---------- scene ---------- */
 #scene{position:absolute;inset:0;z-index:0}
 #scene canvas{display:block;width:100%;height:100%}
-.noscene{display:none}
 
-/* ---------- fallback layout (no JS): everything readable, stacked ---------- */
+/* ---------- marker labels, positioned by the renderer ---------- */
+#marks{position:fixed;inset:0;z-index:20;pointer-events:none;display:none}
+body.js.gl #marks{display:block}
+.mark{
+  position:absolute;left:0;top:0;
+  display:flex;align-items:center;gap:9px;
+  font-family:var(--mono);font-size:11px;letter-spacing:.05em;white-space:nowrap;
+  background:rgba(10,14,20,.74);border-left:2px solid var(--signal-amber);
+  padding:6px 12px 6px 10px;border-radius:0 6px 6px 0;
+  opacity:0;transform:translate(14px,-50%);
+  will-change:transform,opacity;
+}
+.mark.high{border-left-color:var(--alert-coral)}
+.mark b{color:var(--signal-amber);font-weight:500}
+.mark.high b{color:var(--alert-coral)}
+.mark span{color:#C6D2DC}
+
+/* ---------- fallback layout (no JS, or no WebGL) ---------- */
 main{position:relative;z-index:10}
 .panel{
   padding:clamp(56px,10vh,120px) var(--pad);
@@ -103,9 +119,8 @@ main{position:relative;z-index:10}
 .panel[data-side="right"] .panel-in{margin-left:auto}
 
 /* ---------- pinned layout (JS on) ---------- */
-body.js{background:var(--base-night)}
 body.js #scene{position:fixed}
-body.js #track{height:760vh}
+body.js #track{height:800vh}
 body.js main{
   position:fixed;inset:0;z-index:10;pointer-events:none;
   display:grid;place-items:center;
@@ -119,16 +134,15 @@ body.js .panel{
 }
 body.js .panel-in{
   width:min(600px,100%);
-  background:linear-gradient(135deg,rgba(19,26,36,.86),rgba(10,14,20,.62));
+  background:linear-gradient(135deg,rgba(19,26,36,.88),rgba(10,14,20,.66));
   border:1px solid rgba(122,138,153,.18);
   border-radius:18px;padding:clamp(22px,3.4vw,38px);
-  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
-  box-shadow:0 24px 60px rgba(0,0,0,.42);
+  backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  box-shadow:0 24px 60px rgba(0,0,0,.46);
   pointer-events:auto;
 }
 body.js .panel[data-side="right"] .panel-in{margin-left:auto}
 body.js .panel[data-side="center"]{justify-content:center;align-items:flex-end;padding-bottom:6vh}
-body.js .noscene{display:none}
 
 /* ---------- inspect list ---------- */
 .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 18px;margin:22px 0 0}
@@ -141,9 +155,7 @@ body.js .noscene{display:none}
 
 /* ---------- deliverables ---------- */
 .dlist{list-style:none;margin:20px 0 0;padding:0}
-.dlist li{
-  position:relative;padding:0 0 0 30px;margin-bottom:13px;font-size:15px;color:#C6D2DC;
-}
+.dlist li{position:relative;padding:0 0 0 30px;margin-bottom:13px;font-size:15px;color:#C6D2DC}
 .dlist li::before{
   content:"";position:absolute;left:0;top:7px;width:14px;height:14px;border-radius:50%;
   border:2px solid var(--glacier);
@@ -164,13 +176,13 @@ body.js .noscene{display:none}
 .fineprint{font-family:var(--mono);font-size:11.5px;color:var(--steel-muted);margin-top:18px;letter-spacing:.03em}
 
 /* ---------- proof slots ---------- */
-.slots{display:grid;gap:12px;margin:20px 0 0}
+.slots{display:grid;gap:12px;margin:20px 0 0;grid-template-columns:repeat(3,minmax(0,1fr))}
 .slot{
   border:1px dashed rgba(122,138,153,.34);border-radius:12px;padding:16px 18px;
   font-family:var(--mono);font-size:12.5px;color:var(--steel-muted);letter-spacing:.03em;
 }
 
-/* ---------- severity rail ---------- */
+/* ---------- build rail ---------- */
 .rail{
   position:fixed;right:clamp(12px,2.2vw,26px);top:50%;transform:translateY(-50%);
   z-index:30;display:none;width:132px;pointer-events:none;
@@ -203,6 +215,14 @@ body.js .rail{display:block}
 body.js .hint{display:flex}
 .hint b{display:block;width:24px;height:1px;background:var(--steel-muted)}
 
+/* ---------- still poster when WebGL is missing ---------- */
+body.js:not(.gl) #scene{
+  background:
+    radial-gradient(120% 90% at 50% 78%, rgba(111,217,232,.14), rgba(10,14,20,0) 62%),
+    radial-gradient(60% 45% at 50% 84%, rgba(255,179,71,.10), rgba(10,14,20,0) 70%),
+    var(--base-night);
+}
+
 /* ---------- footer ---------- */
 footer{
   position:relative;z-index:10;border-top:1px solid var(--slate-line);
@@ -217,11 +237,12 @@ body.js footer{display:none}
   .rail .tick em,.rail-head{display:none}
   body.js .panel{align-items:flex-end;padding-bottom:88px}
   body.js .panel-in{margin:0 auto!important}
+  .mark{font-size:10px;padding:5px 9px}
+  .slots{grid-template-columns:1fr}
 }
 
 @media (prefers-reduced-motion:reduce){
-  .btn{transition:none}
-  .tick i{transition:none}
+  .btn,.tick i{transition:none}
 }
 </style>
 </head>
@@ -236,6 +257,7 @@ body.js footer{display:none}
 </header>
 
 <div id="scene" aria-hidden="true"></div>
+<div id="marks" aria-hidden="true"></div>
 
 <div class="rail" aria-hidden="true">
   <div class="rail-head">Snags marked</div>
@@ -250,7 +272,6 @@ body.js footer{display:none}
 <div id="track">
 <main id="top">
 
-  <!-- 0 to 10% -->
   <section class="panel" data-in="-.05" data-out=".115" data-side="left">
     <div class="panel-in">
       <span class="eyebrow">Fixed price teardown</span>
@@ -263,7 +284,6 @@ body.js footer{display:none}
     </div>
   </section>
 
-  <!-- 10 to 30% -->
   <section class="panel" data-in=".13" data-out=".295" data-side="right">
     <div class="panel-in">
       <span class="eyebrow">The cost of a snag</span>
@@ -273,7 +293,6 @@ body.js footer{display:none}
     </div>
   </section>
 
-  <!-- 30 to 50% -->
   <section class="panel" data-in=".315" data-out=".485" data-side="left">
     <div class="panel-in">
       <span class="eyebrow">Six stages inspected</span>
@@ -289,7 +308,6 @@ body.js footer{display:none}
     </div>
   </section>
 
-  <!-- 50 to 70% -->
   <section class="panel" data-in=".505" data-out=".675" data-side="right">
     <div class="panel-in">
       <span class="eyebrow">Delivered in 48 hours</span>
@@ -303,7 +321,6 @@ body.js footer{display:none}
     </div>
   </section>
 
-  <!-- 70 to 85% -->
   <section class="panel" id="offer" data-in=".695" data-out=".855" data-side="left">
     <div class="panel-in">
       <span class="eyebrow">One price, no call needed</span>
@@ -318,7 +335,6 @@ body.js footer{display:none}
     </div>
   </section>
 
-  <!-- 85 to 100% -->
   <section class="panel" data-in=".875" data-out="1.01" data-side="center">
     <div class="panel-in">
       <span class="eyebrow">Proof</span>
@@ -349,138 +365,357 @@ body.js footer{display:none}
 "use strict";
 
 /* ============================================================
-   FA spatial hero: "The Descent"
-   Canvas 2D with a hand rolled perspective projection.
-   Zero network calls, zero libraries, static geometry precomputed once.
+   FA spatial hero: "The Build"
+   Rough blocks drift in the dark, then fly in and lock course by
+   course into a shelter. Five land as marked snags. Raw WebGL,
+   no library, one draw call for every block on screen.
    ============================================================ */
 
 var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 var host = document.getElementById("scene");
-var canvas = document.createElement("canvas");
-var ctx = canvas.getContext && canvas.getContext("2d", {alpha:false});
-if(!ctx){ return; }              // no canvas: plain stacked page stays as is
-host.appendChild(canvas);
+var marksHost = document.getElementById("marks");
 document.body.classList.add("js");
 
-/* ---------- tokens mirrored into JS ---------- */
-var C = {
-  night:[10,14,20], slate:[19,26,36], ice:[242,247,250],
-  glacier:[111,217,232], amber:[255,179,71], coral:[255,107,90], steel:[122,138,153]
-};
-function rgb(c,a){ return "rgba("+(c[0]|0)+","+(c[1]|0)+","+(c[2]|0)+","+(a===undefined?1:a)+")"; }
-function mix(a,b,k){ k=k<0?0:k>1?1:k; return [a[0]+(b[0]-a[0])*k, a[1]+(b[1]-a[1])*k, a[2]+(b[2]-a[2])*k]; }
-function clamp(v,lo,hi){ return v<lo?lo:v>hi?hi:v; }
+var canvas = document.createElement("canvas");
+var gl = null;
+try{
+  gl = canvas.getContext("webgl", {antialias:true, alpha:false, powerPreference:"high-performance"})
+    || canvas.getContext("experimental-webgl", {antialias:true, alpha:false});
+}catch(e){ gl = null; }
+if(!gl){ startPlain(); return; }          // poster background stays, copy still reads
+host.appendChild(canvas);
+document.body.classList.add("gl");
 
-/* ---------- snag markers (SOP §10) ---------- */
+function startPlain(){
+  /* no renderer: panels still crossfade over the poster gradient */
+  wireScroll();
+  paintPanels(prog); paintRail(prog);
+}
+
+/* ---------- palette ---------- */
+var COL = {
+  night:[0.039,0.055,0.078],
+  ice:[0.949,0.968,0.980],
+  glacier:[0.435,0.851,0.910],
+  amber:[1.000,0.702,0.278],
+  coral:[1.000,0.420,0.353],
+  steel:[0.478,0.541,0.600]
+};
+
+/* ---------- the five marked snags, in build order ---------- */
 var SNAGS = [
-  {t:0.150, sev:"High",   label:"No value above the fold"},
-  {t:0.265, sev:"High",   label:"Signup asks for 7 fields"},
-  {t:0.380, sev:"Medium", label:"Verify mail blocks first use"},
-  {t:0.495, sev:"High",   label:"Card asked before value"},
-  {t:0.600, sev:"Medium", label:"Tap targets below 44px"}
+  {course:1, sev:"High",   label:"No value above the fold"},
+  {course:2, sev:"High",   label:"Signup asks for 7 fields"},
+  {course:3, sev:"Medium", label:"Verify mail blocks first use"},
+  {course:4, sev:"High",   label:"Card asked before value"},
+  {course:5, sev:"Medium", label:"Tap targets below 44px"}
 ];
 
-/* ---------- track geometry ---------- */
-var N = 260;                      // sample count, trimmed on small screens below
-var HALF = 2.6;                   // track half width
-var samples = [];
-
-function trackPos(t){
-  return {
-    x: 3.6*Math.sin(t*3.9) + 0.85*Math.sin(t*9.2),
-    y: 14 - 26*t + 1.1*Math.sin(t*6.4),
-    z: 74*t
-  };
+/* ============================================================
+   tiny matrix helpers
+   ============================================================ */
+function mIdent(){ return new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]); }
+function mPerspective(fovy,aspect,near,far){
+  var f=1/Math.tan(fovy/2), nf=1/(near-far);
+  return new Float32Array([
+    f/aspect,0,0,0,
+    0,f,0,0,
+    0,0,(far+near)*nf,-1,
+    0,0,2*far*near*nf,0
+  ]);
 }
-function hash(i){ var s = Math.sin(i*12.9898)*43758.5453; return s - Math.floor(s); }
+function norm3(v){ var l=Math.hypot(v[0],v[1],v[2])||1; return [v[0]/l,v[1]/l,v[2]/l]; }
+function cross3(a,b){ return [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]]; }
+function sub3(a,b){ return [a[0]-b[0],a[1]-b[1],a[2]-b[2]]; }
+function dot3(a,b){ return a[0]*b[0]+a[1]*b[1]+a[2]*b[2]; }
+function mLookAt(eye,at,up){
+  var z=norm3(sub3(eye,at)), x=norm3(cross3(up,z)), y=cross3(z,x);
+  return new Float32Array([
+    x[0],y[0],z[0],0,
+    x[1],y[1],z[1],0,
+    x[2],y[2],z[2],0,
+    -dot3(x,eye),-dot3(y,eye),-dot3(z,eye),1
+  ]);
+}
+function mMul(a,b){                       // a * b, both column major
+  var o=new Float32Array(16);
+  for(var c=0;c<4;c++) for(var r=0;r<4;r++){
+    o[c*4+r]=a[r]*b[c*4]+a[4+r]*b[c*4+1]+a[8+r]*b[c*4+2]+a[12+r]*b[c*4+3];
+  }
+  return o;
+}
 
-function buildTrack(){
-  samples.length = 0;
-  for(var i=0;i<=N;i++){
-    var t = i/N;
-    var p = trackPos(t);
-    var q = trackPos(Math.min(1, t+0.004));
-    var tx = q.x-p.x, ty = q.y-p.y, tz = q.z-p.z;
-    var tl = Math.sqrt(tx*tx+ty*ty+tz*tz) || 1;
-    tx/=tl; ty/=tl; tz/=tl;
-    // right = normalise(cross(tangent, worldUp))
-    var rx = tz*0 - ty*0, ry = 0, rz = 0;
-    rx = ty*0 - tz*1; ry = tz*0 - tx*0; rz = tx*1 - ty*0;   // cross(T,(0,1,0))
-    var rl = Math.sqrt(rx*rx+ry*ry+rz*rz) || 1;
-    rx/=rl; ry/=rl; rz/=rl;
-    samples.push({
-      t:t, p:p, rx:rx, ry:ry, rz:rz,
-      bump:(hash(i)-0.5)*0.62,            // vertical grit on the unresurfaced part
-      wob:(hash(i+77)-0.5)*0.42           // lateral grit
-    });
+/* ============================================================
+   geometry: a dome of blocks, plus a ground quad
+   ============================================================ */
+var R = 7.2;                 // dome radius
+var COURSES = 7;
+var DOOR_PHI = -0.95;        // doorway swings into view mid orbit, clear of the copy card
+var DOOR_HALF = 0.30;        // half width of the gap, radians
+
+var blocks = [];             // {c:[x,y,z], e:[..], u:[..], n:[..], w,h,d, delay, tint, course, snag}
+function buildBlocks(){
+  blocks.length=0;
+  var arc = (Math.PI/2)/COURSES;
+  for(var k=0;k<COURSES;k++){
+    var th = (k+0.5)*arc;                       // polar angle up from the base
+    var ring = R*Math.cos(th);
+    var n = Math.max(4, Math.round((2*Math.PI*ring)/1.72));
+    var w = (2*Math.PI*ring)/n * 0.94;
+    var h = R*arc*0.92;
+    var d = 0.62;
+    var snagIdx = -1;
+    for(var i=0;i<SNAGS.length;i++) if(SNAGS[i].course===k) snagIdx=i;
+    /* a marked block has to land where the camera is aimed at the moment it locks,
+       otherwise it sits on the far side of the shelter and its label never earns a place */
+    var lockAt = (k/COURSES)*0.60 + 0.03 + 0.075;
+    var wantPhi = (-1.30 + lockAt*1.30) + (snagIdx%2===0 ? 0.28 : 0.88);   // alternate sides of the camera axis
+    var snagSlot = ((Math.round(wantPhi/(2*Math.PI)*n)) % n + n) % n;
+    for(var j=0;j<n;j++){
+      var phi = (j/n)*Math.PI*2;
+      var dphi = Math.atan2(Math.sin(phi-DOOR_PHI), Math.cos(phi-DOOR_PHI));
+      if(k<2 && Math.abs(dphi)<DOOR_HALF) continue;         // doorway
+      var nx=Math.cos(th)*Math.sin(phi), ny=Math.sin(th), nz=Math.cos(th)*Math.cos(phi);
+      var nrm=[nx,ny,nz];
+      var east=[Math.cos(phi),0,-Math.sin(phi)];
+      var up=cross3(nrm,east);
+      var isSnag = (snagIdx>=0 && j===snagSlot);
+      blocks.push({
+        c:[nrm[0]*R, nrm[1]*R, nrm[2]*R],
+        e:east, u:up, n:nrm, w:w, h:h, d:d,
+        course:k,
+        delay: (k/COURSES)*0.60 + (j/n)*0.055 + (isSnag?0:0.0),
+        tint: isSnag ? (SNAGS[snagIdx].sev==="High"?2:1) : 0,
+        snag: isSnag ? snagIdx : -1
+      });
+      if(isSnag) SNAGS[snagIdx].pos=[nrm[0]*R, nrm[1]*R, nrm[2]*R];
+    }
+  }
+  /* keystone */
+  blocks.push({
+    c:[0,R,0], e:[1,0,0], u:[0,0,-1], n:[0,1,0],
+    w:1.5, h:1.5, d:0.62, course:COURSES,
+    delay:0.655, tint:0, snag:-1
+  });
+  for(var s=0;s<SNAGS.length;s++){
+    SNAGS[s].delay = (SNAGS[s].course/COURSES)*0.60 + 0.03;
   }
 }
 
-/* ---------- camera ---------- */
-var cam = {eye:{x:0,y:0,z:0}, fx:0,fy:0,fz:0, ux:0,uy:0,uz:0, rx:0,ry:0,rz:0, focal:0};
-function setCamera(eye, target, fovDeg, h){
-  var fx=target.x-eye.x, fy=target.y-eye.y, fz=target.z-eye.z;
-  var fl=Math.sqrt(fx*fx+fy*fy+fz*fz)||1; fx/=fl; fy/=fl; fz/=fl;
-  var rx=fy*0-fz*1, ry=fz*0-fx*0, rz=fx*1-fy*0;             // cross(F,(0,1,0))
-  var rl=Math.sqrt(rx*rx+ry*ry+rz*rz)||1; rx/=rl; ry/=rl; rz/=rl;
-  var ux=ry*fz-rz*fy, uy=rz*fx-rx*fz, uz=rx*fy-ry*fx;       // cross(R,F)
-  cam.eye=eye; cam.fx=fx;cam.fy=fy;cam.fz=fz;
-  cam.rx=rx;cam.ry=ry;cam.rz=rz; cam.ux=ux;cam.uy=uy;cam.uz=uz;
-  cam.focal=(h/2)/Math.tan(fovDeg*Math.PI/360);
-}
-var W=0,H=0;
-function project(p){
-  var dx=p.x-cam.eye.x, dy=p.y-cam.eye.y, dz=p.z-cam.eye.z;
-  var zc = dx*cam.fx+dy*cam.fy+dz*cam.fz;
-  if(zc < 0.35) return null;
-  var xc = dx*cam.rx+dy*cam.ry+dz*cam.rz;
-  var yc = dx*cam.ux+dy*cam.uy+dz*cam.uz;
-  var s = cam.focal/zc;
-  return {x:W/2 + xc*s, y:H/2 - yc*s, z:zc, s:s};
+var CUBE = [                 // unit box corners as (sx,sy,sz) sign triples, 6 faces
+  /* +e */ [[ 1,-1,-1],[ 1, 1,-1],[ 1, 1, 1],[ 1,-1, 1],[ 1,0,0]],
+  /* -e */ [[-1,-1, 1],[-1, 1, 1],[-1, 1,-1],[-1,-1,-1],[-1,0,0]],
+  /* +u */ [[-1, 1,-1],[ 1, 1,-1],[ 1, 1, 1],[-1, 1, 1],[0, 1,0]],
+  /* -u */ [[-1,-1, 1],[ 1,-1, 1],[ 1,-1,-1],[-1,-1,-1],[0,-1,0]],
+  /* +n */ [[-1,-1, 1],[ 1,-1, 1],[ 1, 1, 1],[-1, 1, 1],[0,0, 1]],
+  /* -n */ [[-1, 1,-1],[ 1, 1,-1],[ 1,-1,-1],[-1,-1,-1],[0,0,-1]]
+];
+
+var vertCount=0, buf=null;
+function packBlocks(){
+  buildBlocks();
+  var perVert = 3+3+3+3+3+4;                       // local, normal, target, start, axis, meta
+  var faces=6, tris=2, verts=faces*tris*3;         // 36 per block
+  vertCount = blocks.length*verts;
+  var a = new Float32Array(vertCount*perVert);
+  var o=0, seedN=0;
+  function rnd(){ seedN++; var s=Math.sin(seedN*127.1)*43758.5453; return s-Math.floor(s); }
+  for(var b=0;b<blocks.length;b++){
+    var B=blocks[b];
+    /* scattered start: a wide shell above and around */
+    var sa=rnd()*Math.PI*2, sb=0.15+rnd()*0.85, sr=26+rnd()*30;
+    var start=[Math.cos(sa)*sr*sb, 6+rnd()*26, Math.sin(sa)*sr*sb];
+    var axis=norm3([rnd()*2-1, rnd()*2-1, rnd()*2-1]);
+    var spin=(1.4+rnd()*3.4)*(rnd()<0.5?-1:1);
+    var seed=rnd();
+    for(var f=0;f<6;f++){
+      var F=CUBE[f], fn=F[4];
+      var nx=B.e[0]*fn[0]+B.u[0]*fn[1]+B.n[0]*fn[2];
+      var ny=B.e[1]*fn[0]+B.u[1]*fn[1]+B.n[1]*fn[2];
+      var nz=B.e[2]*fn[0]+B.u[2]*fn[1]+B.n[2]*fn[2];
+      var idx=[0,1,2, 0,2,3];
+      for(var q=0;q<6;q++){
+        var s=F[idx[q]];
+        var lx=B.e[0]*s[0]*B.w/2 + B.u[0]*s[1]*B.h/2 + B.n[0]*s[2]*B.d/2;
+        var ly=B.e[1]*s[0]*B.w/2 + B.u[1]*s[1]*B.h/2 + B.n[1]*s[2]*B.d/2;
+        var lz=B.e[2]*s[0]*B.w/2 + B.u[2]*s[1]*B.h/2 + B.n[2]*s[2]*B.d/2;
+        a[o++]=lx; a[o++]=ly; a[o++]=lz;
+        a[o++]=nx; a[o++]=ny; a[o++]=nz;
+        a[o++]=B.c[0]; a[o++]=B.c[1]; a[o++]=B.c[2];
+        a[o++]=start[0]; a[o++]=start[1]; a[o++]=start[2];
+        a[o++]=axis[0]; a[o++]=axis[1]; a[o++]=axis[2];
+        a[o++]=B.delay; a[o++]=spin; a[o++]=B.tint; a[o++]=seed;
+      }
+    }
+  }
+  buf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  gl.bufferData(gl.ARRAY_BUFFER, a, gl.STATIC_DRAW);
+  return perVert;
 }
 
-/* ---------- mist ---------- */
-var mist=[];
-function buildMist(count){
-  mist.length=0;
-  for(var i=0;i<count;i++){
-    var t=Math.random();
-    var b=trackPos(t);
-    mist.push({
-      x:b.x + (Math.random()-0.5)*30,
-      y:b.y + (Math.random()-0.5)*16,
-      z:b.z + (Math.random()-0.5)*10,
-      r:0.28+Math.random()*1.05,
-      ph:Math.random()*6.283
-    });
-  }
+/* ============================================================
+   shaders
+   ============================================================ */
+function compile(type,src){
+  var s=gl.createShader(type);
+  gl.shaderSource(s,src); gl.compileShader(s);
+  if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+  return s;
 }
+function program(vs,fs){
+  var p=gl.createProgram();
+  gl.attachShader(p,compile(gl.VERTEX_SHADER,vs));
+  gl.attachShader(p,compile(gl.FRAGMENT_SHADER,fs));
+  gl.linkProgram(p);
+  if(!gl.getProgramParameter(p,gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+  return p;
+}
+
+var VS_BLOCK = [
+"attribute vec3 aLocal, aNormal, aTarget, aStart, aAxis;",
+"attribute vec4 aMeta;",                       // delay, spin, tint, seed
+"uniform highp mat4 uVP; uniform highp float uTime;",
+"uniform mediump float uProg;",     // shared with the fragment stage, so precision must match there
+"varying vec3 vN, vW; varying float vTint, vLock, vSeed, vHeight;",
+"mat3 rotAxis(vec3 a, float ang){",
+"  float c=cos(ang), s=sin(ang), t=1.0-c;",
+"  return mat3(t*a.x*a.x+c, t*a.x*a.y+s*a.z, t*a.x*a.z-s*a.y,",
+"              t*a.x*a.y-s*a.z, t*a.y*a.y+c, t*a.y*a.z+s*a.x,",
+"              t*a.x*a.z+s*a.y, t*a.y*a.z-s*a.x, t*a.z*a.z+c);",
+"}",
+"void main(){",
+"  float t = clamp((uProg - aMeta.x) / 0.075, 0.0, 1.0);",
+"  float e = 1.0 - pow(1.0 - t, 3.0);",          // ease out, blocks decelerate into place
+"  vec3 c = mix(aStart, aTarget, e);",
+"  float drift = (1.0 - e) * 0.5 * sin(uTime * 0.7 + aMeta.w * 6.28);",
+"  c.y += drift;",
+"  mat3 Rm = rotAxis(aAxis, aMeta.y * (1.0 - e) * 3.0);",
+"  vec3 world = c + Rm * aLocal;",
+"  vN = normalize(Rm * aNormal);",
+"  vW = world; vTint = aMeta.z; vLock = e; vSeed = aMeta.w; vHeight = aTarget.y;",
+"  gl_Position = uVP * vec4(world, 1.0);",
+"}"].join("\n");
+
+var FS_BLOCK = [
+"precision mediump float;",
+"varying vec3 vN, vW; varying float vTint, vLock, vSeed, vHeight;",
+"uniform vec3 uEye, uIce, uGlacier, uAmber, uCoral, uNight;",
+"uniform float uProg;",
+"void main(){",
+"  vec3 N = normalize(vN);",
+"  vec3 V = normalize(uEye - vW);",
+"  vec3 Lk = normalize(vec3(-0.42, 0.86, 0.30));",   // key, cold white from high left
+"  vec3 Lf = normalize(vec3(0.70, 0.12, -0.55));",   // fill, glacier from the right
+"  float dk = max(dot(N, Lk), 0.0);",
+"  float df = max(dot(N, Lf), 0.0);",
+"  vec3 base = mix(uGlacier, uIce, 0.56 + vSeed * 0.26);",
+"  if(vTint > 0.5) base = mix(base, vTint > 1.5 ? uCoral : uAmber, 0.78);",
+"  float dh = max(dot(N, V), 0.0);",
+"  vec3 col = base * (0.10 + 0.92 * dk) + uGlacier * df * 0.30 + base * dh * 0.10;",
+"  vec3 H = normalize(Lk + V);",
+"  col += vec3(1.0) * pow(max(dot(N, H), 0.0), 46.0) * 0.34;",       // ice specular
+"  float rim = pow(1.0 - max(dot(N, V), 0.0), 2.6);",
+"  col += uGlacier * rim * 0.30;",
+"  float ao = mix(0.74, 1.0, clamp(vHeight / 7.2, 0.0, 1.0));",       // lower courses sit in shade
+"  col *= ao;",
+"  col *= mix(0.58, 1.0, vLock);",                                    // blocks still in flight read dimmer
+"  col += uGlacier * rim * (1.0 - vLock) * 0.22;",                    // a cold edge keeps them legible in flight
+"  if(vTint > 0.5){",
+"    float glow = smoothstep(0.72, 1.0, vLock) * 0.26;",
+"    col += (vTint > 1.5 ? uCoral : uAmber) * glow;",     // a marked stone keeps its colour in the finished shelter
+"  }",
+"  float interior = smoothstep(0.68, 1.0, uProg) * smoothstep(2.2, 0.0, vHeight);",
+"  col += uAmber * interior * 0.10;",                                 // warmth leaking from inside
+"  float fog = clamp((length(uEye - vW) - 16.0) / 46.0, 0.0, 1.0);",
+"  col = mix(col, uNight, fog * 0.88);",
+"  gl_FragColor = vec4(col, 1.0);",
+"}"].join("\n");
+
+var VS_GROUND = [
+"attribute vec2 aXZ;",
+"uniform mat4 uVP; varying vec2 vP;",
+"void main(){ vP = aXZ; gl_Position = uVP * vec4(aXZ.x * 90.0, 0.0, aXZ.y * 90.0, 1.0); }"
+].join("\n");
+
+var FS_GROUND = [
+"precision mediump float;",
+"varying vec2 vP;",
+"uniform vec3 uGlacier, uAmber, uNight; uniform float uProg;",
+"void main(){",
+"  float r = length(vP) * 90.0;",
+"  float pool = smoothstep(30.0, 0.0, r) * 0.30;",                    // light pooled around the build
+"  float shadow = smoothstep(9.6, 6.2, r) * 0.55;",                   // contact shade under the dome
+"  float door = smoothstep(24.0, 0.0, r) * smoothstep(0.70, 1.0, uProg) * 0.22;",
+"  vec3 col = uNight + uGlacier * pool * 0.5 + uAmber * door;",
+"  col -= vec3(shadow) * 0.10;",
+"  float ring = smoothstep(0.024, 0.0, abs(sin(r * 0.42))) * smoothstep(46.0, 8.0, r) * 0.05;",
+"  col += uGlacier * ring;",
+"  gl_FragColor = vec4(col, 1.0);",
+"}"].join("\n");
+
+var pBlock, pGround, groundBuf, stride, A={}, U={}, UG={};
+function setup(){
+  pBlock = program(VS_BLOCK, FS_BLOCK);
+  pGround = program(VS_GROUND, FS_GROUND);
+  stride = packBlocks() * 4;
+
+  A.local=gl.getAttribLocation(pBlock,"aLocal");
+  A.normal=gl.getAttribLocation(pBlock,"aNormal");
+  A.target=gl.getAttribLocation(pBlock,"aTarget");
+  A.start=gl.getAttribLocation(pBlock,"aStart");
+  A.axis=gl.getAttribLocation(pBlock,"aAxis");
+  A.meta=gl.getAttribLocation(pBlock,"aMeta");
+  ["uVP","uProg","uTime","uEye","uIce","uGlacier","uAmber","uCoral","uNight"].forEach(function(n){
+    U[n]=gl.getUniformLocation(pBlock,n);
+  });
+  ["uVP","uProg","uGlacier","uAmber","uNight"].forEach(function(n){
+    UG[n]=gl.getUniformLocation(pGround,n);
+  });
+
+  groundBuf=gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, groundBuf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, 1,1, -1,-1, 1,1, -1,1]), gl.STATIC_DRAW);
+  A.xz=gl.getAttribLocation(pGround,"aXZ");
+
+  gl.enable(gl.DEPTH_TEST);
+  gl.enable(gl.CULL_FACE);
+  gl.cullFace(gl.BACK);
+  gl.clearColor(COL.night[0],COL.night[1],COL.night[2],1);
+}
+
+/* ---------- marker labels ---------- */
+var markEls=[];
+(function(){
+  for(var i=0;i<SNAGS.length;i++){
+    var d=document.createElement("div");
+    d.className="mark"+(SNAGS[i].sev==="High"?" high":"");
+    d.innerHTML='<b>'+SNAGS[i].sev.toUpperCase()+'</b><span>'+SNAGS[i].label+'</span>';
+    marksHost.appendChild(d);
+    markEls.push(d);
+  }
+})();
 
 /* ---------- sizing ---------- */
-var dpr=1, small=false;
+var W=0,H=0,dpr=1,small=false;
 function resize(){
-  var w = host.clientWidth || window.innerWidth;
-  var h = host.clientHeight || window.innerHeight;
-  small = w < 760;
+  var w=host.clientWidth||window.innerWidth, h=host.clientHeight||window.innerHeight;
+  if(w<2||h<2) return;
+  small = w<760;
   dpr = Math.min(window.devicePixelRatio||1, small?1.5:2);
   W=w; H=h;
-  canvas.width = Math.round(w*dpr);
-  canvas.height = Math.round(h*dpr);
-  canvas.style.width = w+"px";
-  canvas.style.height = h+"px";
-  ctx.setTransform(dpr,0,0,dpr,0,0);
-  N = small?170:260;
-  buildTrack();
-  buildMist(small?42:90);
+  canvas.width=Math.round(w*dpr); canvas.height=Math.round(h*dpr);
+  canvas.style.width=w+"px"; canvas.style.height=h+"px";
+  gl.viewport(0,0,canvas.width,canvas.height);
 }
 
-/* ---------- scroll progress ---------- */
-var target=0, prog=0, pinned=false;   // pinned: a state was set by hand, hold it until a real scroll
+/* ---------- scroll ---------- */
+var target=0, prog=0, pinned=false;
 function readScroll(){
   if(pinned) return;
-  var max = document.documentElement.scrollHeight - window.innerHeight;
-  target = max>0 ? clamp(window.pageYOffset/max, 0, 1) : 0;
-  if(reduced) prog = target;
+  var max=document.documentElement.scrollHeight - window.innerHeight;
+  target = max>0 ? Math.max(0,Math.min(1, window.pageYOffset/max)) : 0;
+  if(reduced) prog=target;
 }
 
 /* ---------- panels ---------- */
@@ -488,47 +723,45 @@ var panels=[].map.call(document.querySelectorAll(".panel"), function(el){
   return {el:el, a:parseFloat(el.getAttribute("data-in")), b:parseFloat(el.getAttribute("data-out")), vis:-1};
 });
 function bandAlpha(p,a,b){
-  var m=0.010;   // half the gap between bands, so two cards never share the screen
+  var m=0.010;
   if(p<a-m||p>b+m) return 0;
-  if(p<a+m) return clamp((p-(a-m))/(2*m),0,1);
-  if(p>b-m) return clamp(((b+m)-p)/(2*m),0,1);
+  if(p<a+m) return Math.max(0,Math.min(1,(p-(a-m))/(2*m)));
+  if(p>b-m) return Math.max(0,Math.min(1,((b+m)-p)/(2*m)));
   return 1;
 }
-var activeIdx=-2, activeRect=null;
+var activeIdx=-2, activeRect=null, activeSide="none";
 function paintPanels(p){
   var top=-1, best=0.15;
   for(var i=0;i<panels.length;i++){
     var q=panels[i], a=bandAlpha(p,q.a,q.b);
-    if(a>best){ best=a; top=i; }        // whichever card leads, even mid crossfade
+    if(a>best){ best=a; top=i; }
     if(a!==q.vis){
       q.el.style.opacity=a.toFixed(3);
-      q.el.style.visibility = a<0.02 ? "hidden" : "visible";
-      q.el.style.transform = reduced ? "none" : "translateY("+((1-a)*22).toFixed(1)+"px)";
+      q.el.style.visibility = a<0.02?"hidden":"visible";
+      q.el.style.transform = reduced?"none":"translateY("+((1-a)*22).toFixed(1)+"px)";
       q.vis=a;
     }
   }
-  /* the copy card owns its half of the screen: markers keep their labels clear of it.
-     measured only when the live panel changes, never every frame */
   if(top!==activeIdx){
     activeIdx=top;
     activeRect = top<0 ? null : panels[top].el.querySelector(".panel-in").getBoundingClientRect();
+    activeSide = top<0 ? "none" : panels[top].el.getAttribute("data-side");
   }
 }
 function clearOfPanel(x,y,w,h){
   if(!activeRect) return true;
-  return x+w < activeRect.left-10 || x > activeRect.right+10 || y+h < activeRect.top-10 || y > activeRect.bottom+10;
+  return x+w<activeRect.left-10 || x>activeRect.right+10 || y+h<activeRect.top-10 || y>activeRect.bottom+10;
 }
 
-/* ---------- severity rail ---------- */
+/* ---------- rail ---------- */
 var railFill=document.getElementById("railFill"), railDot=document.getElementById("railDot"), railBar=document.getElementById("railBar");
 var ticks=[];
 (function(){
   for(var i=0;i<SNAGS.length;i++){
-    var s=SNAGS[i];
     var d=document.createElement("div");
-    d.className="tick "+(s.sev==="High"?"sev-high":"sev-med");
-    d.style.top=(s.t*100).toFixed(2)+"%";
-    d.innerHTML='<i></i><em>'+s.sev+'</em>';
+    d.className="tick "+(SNAGS[i].sev==="High"?"sev-high":"sev-med");
+    d.style.top=(((i+1)/(SNAGS.length+1))*100).toFixed(1)+"%";
+    d.innerHTML='<i></i><em>'+SNAGS[i].sev+'</em>';
     railBar.appendChild(d);
     ticks.push(d);
   }
@@ -537,279 +770,182 @@ function paintRail(p){
   railFill.style.height=(p*100).toFixed(2)+"%";
   railDot.style.top=(p*100).toFixed(2)+"%";
   for(var i=0;i<ticks.length;i++){
-    var d=Math.abs(p-SNAGS[i].t);
+    var lockAt=SNAGS[i].delay+0.075, d=Math.abs(p-lockAt);
     ticks[i].className="tick "+(SNAGS[i].sev==="High"?"sev-high":"sev-med")
-      + (d<0.018?" hit":"") + (p>SNAGS[i].t+0.006?" done":"");
+      +(d<0.03?" hit":"")+(p>lockAt?" done":"");
   }
 }
 var hint=document.getElementById("hint");
 
 /* ============================================================
-   draw
+   render
    ============================================================ */
-var t0=performance.now();
-function draw(now){
+var t0=performance.now(), shiftX=0, shiftY=0;
+function desiredShift(){
+  return [
+    small ? 0 : (activeSide==="left" ? 0.34 : activeSide==="right" ? -0.34 : 0),
+    (activeSide==="center" || small) ? 0.36 : 0
+  ];
+}
+function render(now){
   if(W<2||H<2) return;
-  var time=(now-t0)/1000;
+  var time=reduced?0:(now-t0)/1000;
   var p=prog;
-  var sphereT = clamp(0.045 + p*0.945, 0, 1);
 
-  ctx.fillStyle=rgb(C.night); ctx.fillRect(0,0,W,H);
+  /* camera orbits the build and settles facing the doorway as the shelter tops out */
+  var ang = -1.30 + p*1.30;
+  var rad = 31 - p*9.0;
+  var eyeY = 10.2 - p*3.2;
+  var eye=[Math.sin(ang)*rad, eyeY, Math.cos(ang)*rad];
+  var at=[0, 3.4 - p*0.5, 0];
+  var proj=mPerspective((small?58:46)*Math.PI/180, W/H, 0.5, 220);
 
-  /* horizon wash */
-  var g=ctx.createRadialGradient(W*0.5,H*0.42,0,W*0.5,H*0.42,Math.max(W,H)*0.72);
-  g.addColorStop(0,"rgba(23,42,54,0.55)");
-  g.addColorStop(0.55,"rgba(14,20,28,0.30)");
-  g.addColorStop(1,"rgba(10,14,20,0)");
-  ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+  /* lens shift: the build takes the half of the screen the copy card is not using */
+  var want = desiredShift();
+  shiftX += (want[0]-shiftX)*0.06;
+  shiftY += (want[1]-shiftY)*0.06;
+  proj[8] = -shiftX;
+  proj[9] = -shiftY;
+  var view=mLookAt(eye, at, [0,1,0]);
+  var VP=mMul(proj, view);
 
-  /* camera rides behind and above the sphere, aimed well down the run */
-  var camT=clamp(sphereT-0.105,0,1);
-  var cp=trackPos(camT), lp=trackPos(clamp(sphereT+0.155,0,1));
-  var lift = small?8.2:7.2;
-  /* the arrival sits above the closing card, so aim lower across the last stretch */
-  var endBias = clamp((p-0.78)/0.20,0,1)*4.6;
-  setCamera({x:cp.x*0.9, y:cp.y+lift, z:cp.z-8.4}, {x:lp.x*0.9, y:lp.y+1.1-endBias, z:lp.z}, small?62:54, H);
+  gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
 
-  /* mist behind everything */
-  for(var m=0;m<mist.length;m++){
-    var q=mist[m];
-    var mp=project({x:q.x, y:q.y+(reduced?0:Math.sin(time*0.35+q.ph)*0.5), z:q.z});
-    if(!mp) continue;
-    var mr=q.r*mp.s*0.55;
-    if(mr<0.4||mr>90) continue;
-    var fade=clamp(1-(mp.z-6)/64,0,1);
-    ctx.fillStyle=rgb(C.steel, 0.05*fade);
-    ctx.beginPath(); ctx.arc(mp.x,mp.y,mr,0,6.283); ctx.fill();
+  /* ground */
+  gl.useProgram(pGround);
+  gl.bindBuffer(gl.ARRAY_BUFFER, groundBuf);
+  gl.enableVertexAttribArray(A.xz);
+  gl.vertexAttribPointer(A.xz,2,gl.FLOAT,false,0,0);
+  gl.uniformMatrix4fv(UG.uVP,false,VP);
+  gl.uniform1f(UG.uProg,p);
+  gl.uniform3fv(UG.uGlacier,COL.glacier);
+  gl.uniform3fv(UG.uAmber,COL.amber);
+  gl.uniform3fv(UG.uNight,COL.night);
+  gl.drawArrays(gl.TRIANGLES,0,6);
+  gl.disableVertexAttribArray(A.xz);
+
+  /* every block, one call */
+  gl.useProgram(pBlock);
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  var off=0;
+  function attr(loc,size){
+    gl.enableVertexAttribArray(loc);
+    gl.vertexAttribPointer(loc,size,gl.FLOAT,false,stride,off);
+    off+=size*4;
   }
+  attr(A.local,3); attr(A.normal,3); attr(A.target,3); attr(A.start,3); attr(A.axis,3); attr(A.meta,4);
+  gl.uniformMatrix4fv(U.uVP,false,VP);
+  gl.uniform1f(U.uProg,p);
+  gl.uniform1f(U.uTime,time);
+  gl.uniform3fv(U.uEye,new Float32Array(eye));
+  gl.uniform3fv(U.uIce,COL.ice);
+  gl.uniform3fv(U.uGlacier,COL.glacier);
+  gl.uniform3fv(U.uAmber,COL.amber);
+  gl.uniform3fv(U.uCoral,COL.coral);
+  gl.uniform3fv(U.uNight,COL.night);
+  gl.drawArrays(gl.TRIANGLES,0,vertCount);
 
-  /* ---- the track, painted far to near ---- */
-  var prev=null;
-  for(var i=N;i>=1;i--){
-    var s1=samples[i], s0=samples[i-1];
-    // resurfacing wave: 0 behind the sphere (smooth glass), 1 ahead (rough)
-    var r1=clamp((s1.t-sphereT)/0.05,0,1), r0=clamp((s0.t-sphereT)/0.05,0,1);
-    var e1=edges(s1,r1), e0=edges(s0,r0);
-    if(!e1||!e0) continue;
-    if(e0.mid.z<5.5 || e1.mid.z<5.5) continue;   // near clip: stops the slab blowing up under the camera
-    var rough=(r0+r1)*0.5;
-    var depth=clamp(1-(e0.mid.z-5)/60,0,1);
-    var base = mix(mix(C.glacier,C.slate,0.62), mix(C.steel,C.night,0.66), rough);
-    var col = mix(C.night, base, 0.25+0.75*depth);
+  paintMarks(VP,eye,p);
+}
 
-    ctx.beginPath();
-    ctx.moveTo(e0.l.x,e0.l.y); ctx.lineTo(e1.l.x,e1.l.y);
-    ctx.lineTo(e1.r.x,e1.r.y); ctx.lineTo(e0.r.x,e0.r.y); ctx.closePath();
-    ctx.fillStyle=rgb(col, 0.26+0.42*depth); ctx.fill();
-
-    /* glass highlight down the centre of the resurfaced stretch */
-    if(rough<0.85){
-      ctx.beginPath();
-      ctx.moveTo(e0.mid.x,e0.mid.y); ctx.lineTo(e1.mid.x,e1.mid.y);
-      ctx.lineWidth=Math.max(0.6, 2.1*e0.mid.s*0.16);
-      ctx.strokeStyle=rgb(C.ice, (1-rough)*0.16*depth); ctx.stroke();
-    }
-    /* rails */
-    ctx.beginPath();
-    ctx.moveTo(e0.l.x,e0.l.y); ctx.lineTo(e1.l.x,e1.l.y);
-    ctx.moveTo(e0.r.x,e0.r.y); ctx.lineTo(e1.r.x,e1.r.y);
-    ctx.lineWidth=Math.max(0.55, 1.5*e0.mid.s*0.12);
-    ctx.strokeStyle=rgb(mix(C.glacier,C.steel,rough), (0.10+0.42*(1-rough))*depth);
-    ctx.stroke();
-    prev=e1;
-  }
-
-  function edges(s,r){
-    var y=s.p.y + s.bump*r;
-    var w=HALF + s.wob*r*0.5;
-    var c={x:s.p.x + s.rx*s.wob*r*0.35, y:y, z:s.p.z};
-    var l=project({x:c.x - s.rx*w, y:y - Math.abs(s.bump)*r*0.3, z:c.z - s.rz*w});
-    var rr=project({x:c.x + s.rx*w, y:y - Math.abs(s.bump)*r*0.3, z:c.z + s.rz*w});
-    var mid=project(c);
-    if(!l||!rr||!mid) return null;
-    return {l:l,r:rr,mid:mid};
-  }
-
-  /* ---- dome shelter at the base ---- */
-  var dEnd=trackPos(1);
-  var dc=project({x:dEnd.x, y:dEnd.y-0.2, z:dEnd.z+2.4});
-  if(dc){
-    var R=6.2*dc.s;
-    if(R>2 && R<3000){
-      var arrive=clamp((p-0.72)/0.24,0,1);
-      var dg=ctx.createRadialGradient(dc.x,dc.y,R*0.05,dc.x,dc.y,R);
-      dg.addColorStop(0,rgb(C.glacier,0.05+0.34*arrive));
-      dg.addColorStop(0.6,rgb(mix(C.glacier,C.slate,0.7),0.04+0.20*arrive));
-      dg.addColorStop(1,"rgba(10,14,20,0)");
-      ctx.beginPath(); ctx.arc(dc.x,dc.y,R,Math.PI,0); ctx.closePath();
-      ctx.fillStyle=dg; ctx.fill();
-      /* igloo block courses */
-      ctx.lineWidth=Math.max(0.6,R*0.008);
-      for(var k=1;k<=4;k++){
-        var rr2=R*(k/4.6);
-        ctx.beginPath(); ctx.arc(dc.x,dc.y,rr2,Math.PI,0);
-        ctx.strokeStyle=rgb(C.glacier,(0.03+0.20*arrive)*(1-k*0.12)); ctx.stroke();
+/* project a snag block to the screen and park its label beside it */
+function paintMarks(VP,eye,p){
+  var placed=[];                       // newest lock wins the space, older labels stand down
+  for(var i=SNAGS.length-1;i>=0;i--){
+    var s=SNAGS[i], el=markEls[i];
+    if(!s.pos){ el.style.opacity=0; continue; }
+    var lockAt=s.delay+0.075;
+    var vis = Math.max(0, Math.min(1, (p-lockAt+0.02)/0.03)) * Math.max(0, Math.min(1, (lockAt+0.19-p)/0.05));
+    var x=s.pos[0], y=s.pos[1]+0.6, z=s.pos[2];
+    var cx=VP[0]*x+VP[4]*y+VP[8]*z+VP[12];
+    var cy=VP[1]*x+VP[5]*y+VP[9]*z+VP[13];
+    var cw=VP[3]*x+VP[7]*y+VP[11]*z+VP[15];
+    if(cw<=0.01){ el.style.opacity=0; continue; }
+    var sx=(cx/cw*0.5+0.5)*W, sy=(1-(cy/cw*0.5+0.5))*H;
+    /* a block on the far side of the shelter must not shout through it: its outward
+       normal (the dome sits at the origin, so that is just its own position) has to face the eye */
+    var vx=eye[0]-s.pos[0], vy=eye[1]-s.pos[1], vz=eye[2]-s.pos[2];
+    var facing = (s.pos[0]*vx + s.pos[1]*vy + s.pos[2]*vz) > 0;
+    var bw=el.offsetWidth||190, bh=el.offsetHeight||28;
+    var lx=sx+14, flip=false;
+    if(!clearOfPanel(lx,sy-bh/2,bw,bh)){ lx=sx-14-bw; flip=true; }
+    var ok = facing && vis>0.02 && clearOfPanel(lx,sy-bh/2,bw,bh) && lx>6 && lx+bw<W-6 && sy>70 && sy<H-40;
+    if(ok){
+      var top=sy-bh/2;
+      for(var k=0;k<placed.length;k++){
+        var q=placed[k];
+        if(!(lx+bw<q[0]-8 || lx>q[0]+q[2]+8 || top+bh<q[1]-8 || top>q[1]+q[3]+8)){ ok=false; break; }
       }
-      for(var a=1;a<8;a++){
-        var ang=Math.PI+ (a/8)*Math.PI;
-        ctx.beginPath();
-        ctx.moveTo(dc.x+Math.cos(ang)*R*0.22, dc.y+Math.sin(ang)*R*0.22);
-        ctx.lineTo(dc.x+Math.cos(ang)*R, dc.y+Math.sin(ang)*R);
-        ctx.strokeStyle=rgb(C.glacier,0.02+0.13*arrive); ctx.stroke();
-      }
-      ctx.beginPath(); ctx.arc(dc.x,dc.y,R,Math.PI,0);
-      ctx.lineWidth=Math.max(0.8,R*0.012);
-      ctx.strokeStyle=rgb(C.glacier,0.07+0.44*arrive); ctx.stroke();
+      if(ok) placed.push([lx,top,bw,bh]);
     }
+    el.style.opacity = ok ? vis.toFixed(3) : 0;
+    el.style.transform = "translate("+Math.round(lx)+"px,"+Math.round(sy)+"px) translateY(-50%)";
+    el.style.borderLeftWidth = flip ? "0" : "2px";
+    el.style.borderRightWidth = flip ? "2px" : "0";
+    el.style.borderRightStyle = "solid";
+    el.style.borderRightColor = (s.sev==="High") ? "var(--alert-coral)" : "var(--signal-amber)";
+    el.style.borderRadius = flip ? "6px 0 0 6px" : "0 6px 6px 0";
   }
-
-  /* ---- snag markers ---- */
-  for(var n=0;n<SNAGS.length;n++){
-    var sn=SNAGS[n], sp=trackPos(sn.t);
-    var diff=sphereT-sn.t;
-    var passed=diff>0;
-    var mk=project({x:sp.x, y:sp.y+1.75, z:sp.z});
-    var foot=project({x:sp.x, y:sp.y+0.05, z:sp.z});
-    if(!mk||!foot) continue;
-    var near=clamp(1-Math.abs(diff)/0.16,0,1);
-    if(near<=0.02) continue;
-    var col2 = passed ? C.glacier : (sn.sev==="High"?C.coral:C.amber);
-    var pulse = reduced?1:(0.82+0.18*Math.sin(time*3.1+n));
-    var rad = clamp(0.5*mk.s, 3, 46)*(passed?0.72:pulse);
-
-    ctx.beginPath(); ctx.moveTo(foot.x,foot.y); ctx.lineTo(mk.x,mk.y);
-    ctx.lineWidth=1.1; ctx.strokeStyle=rgb(col2,0.30*near); ctx.stroke();
-
-    /* strike flare as the sphere catches */
-    var hit=clamp(1-Math.abs(diff)/0.02,0,1);
-    if(hit>0){
-      var fg=ctx.createRadialGradient(foot.x,foot.y,0,foot.x,foot.y,rad*7*hit+4);
-      fg.addColorStop(0,rgb(sn.sev==="High"?C.coral:C.amber,0.55*hit));
-      fg.addColorStop(1,"rgba(10,14,20,0)");
-      ctx.fillStyle=fg; ctx.beginPath(); ctx.arc(foot.x,foot.y,rad*7*hit+4,0,6.283); ctx.fill();
-    }
-
-    ctx.beginPath(); ctx.arc(mk.x,mk.y,rad,0,6.283);
-    ctx.lineWidth=Math.max(1.1,rad*0.14);
-    ctx.strokeStyle=rgb(col2,0.5+0.45*near); ctx.stroke();
-    if(passed){
-      ctx.beginPath();
-      ctx.moveTo(mk.x-rad*0.42,mk.y); ctx.lineTo(mk.x-rad*0.08,mk.y+rad*0.34); ctx.lineTo(mk.x+rad*0.46,mk.y-rad*0.36);
-      ctx.lineWidth=Math.max(1,rad*0.17); ctx.strokeStyle=rgb(C.glacier,0.55+0.4*near); ctx.stroke();
-    }else{
-      ctx.beginPath(); ctx.arc(mk.x,mk.y,rad*0.26,0,6.283);
-      ctx.fillStyle=rgb(col2,0.5+0.4*near); ctx.fill();
-    }
-
-    /* label, only while the sphere is close and only on wide screens */
-    if(!small && near>0.45 && rad>7){
-      var txt=sn.sev.toUpperCase()+"  //  "+sn.label;
-      ctx.font='500 11px "JetBrains Mono", ui-monospace, Consolas, monospace';
-      var tw=ctx.measureText(txt).width, bw=tw+18, bh=19;
-      var by=mk.y-9;
-      var bx=mk.x+rad+11;                        // to the right by default
-      if(!clearOfPanel(bx,by,bw,bh)) bx=mk.x-rad-11-bw;   // otherwise flip to the left
-      if(clearOfPanel(bx,by,bw,bh) && bx>4 && bx+bw<W-4){
-        ctx.fillStyle="rgba(10,14,20,0.72)";
-        ctx.fillRect(bx,by,bw,bh);
-        ctx.fillStyle=rgb(col2,0.34*near); ctx.fillRect(bx,by,2,bh);
-        ctx.fillStyle=rgb(C.ice,0.55+0.4*near);
-        ctx.fillText(txt,bx+10,by+13.5);
-      }
-    }
-  }
-
-  /* ---- speed streaks once the stretch runs clean ---- */
-  if(!reduced && p>0.66){
-    var sp2=clamp((p-0.66)/0.18,0,1);
-    for(var v=0;v<14;v++){
-      var ang2=(v/14)*6.283 + time*0.6;
-      var d1=90+((v*37)%140), d2=d1+70*sp2;
-      ctx.beginPath();
-      ctx.moveTo(W/2+Math.cos(ang2)*d1, H/2+Math.sin(ang2)*d1*0.7);
-      ctx.lineTo(W/2+Math.cos(ang2)*d2, H/2+Math.sin(ang2)*d2*0.7);
-      ctx.strokeStyle=rgb(C.glacier,0.07*sp2); ctx.lineWidth=1.2; ctx.stroke();
-    }
-  }
-
-  /* ---- the sphere ---- */
-  var bp=trackPos(sphereT);
-  var stutter = 0;
-  for(var q2=0;q2<SNAGS.length;q2++){
-    var dd=Math.abs(sphereT-SNAGS[q2].t);
-    if(dd<0.02) stutter=Math.max(stutter, (1-dd/0.02));
-  }
-  var bpos=project({x:bp.x + (reduced?0:stutter*0.28*Math.sin(time*40)), y:bp.y+0.72+stutter*0.18, z:bp.z});
-  if(bpos){
-    var br=clamp(0.92*bpos.s, 4, 190);
-    var glowC = stutter>0.05 ? mix(C.glacier,C.amber,stutter) : C.glacier;
-    var gg=ctx.createRadialGradient(bpos.x,bpos.y,0,bpos.x,bpos.y,br*4.6);
-    gg.addColorStop(0,rgb(glowC,0.34));
-    gg.addColorStop(1,"rgba(10,14,20,0)");
-    ctx.fillStyle=gg; ctx.beginPath(); ctx.arc(bpos.x,bpos.y,br*4.6,0,6.283); ctx.fill();
-
-    var sg=ctx.createRadialGradient(bpos.x-br*0.35,bpos.y-br*0.4,br*0.05,bpos.x,bpos.y,br);
-    sg.addColorStop(0,rgb(C.ice,0.96));
-    sg.addColorStop(0.42,rgb(mix(C.ice,C.glacier,0.75),0.80));
-    sg.addColorStop(1,rgb(mix(C.glacier,C.slate,0.62),0.72));
-    ctx.beginPath(); ctx.arc(bpos.x,bpos.y,br,0,6.283); ctx.fillStyle=sg; ctx.fill();
-    ctx.lineWidth=Math.max(0.8,br*0.06);
-    ctx.strokeStyle=rgb(C.ice,0.34); ctx.stroke();
-    ctx.beginPath(); ctx.arc(bpos.x-br*0.34,bpos.y-br*0.38,br*0.22,0,6.283);
-    ctx.fillStyle="rgba(255,255,255,0.72)"; ctx.fill();
-  }
-
-  /* ---- vignette keeps the copy legible ---- */
-  var vg=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*0.3,W/2,H/2,Math.max(W,H)*0.78);
-  vg.addColorStop(0,"rgba(10,14,20,0)");
-  vg.addColorStop(1,"rgba(10,14,20,0.82)");
-  ctx.fillStyle=vg; ctx.fillRect(0,0,W,H);
 }
 
 /* ============================================================
    loop
    ============================================================ */
 function frame(now){
-  prog += (target-prog)*0.085;                 // Lenis style easing on the scroll value
+  prog += (target-prog)*0.085;
   if(Math.abs(target-prog)<0.0002) prog=target;
-  paintPanels(prog);                           // panels first: the scene reads their box to place labels
-  draw(now);
+  paintPanels(prog);
+  render(now);
   paintRail(prog);
   hint.style.opacity = prog>0.03 ? "0" : "0.85";
   requestAnimationFrame(frame);
 }
-function still(){                              // reduced motion: state follows scroll, nothing else moves
+function still(){
   paintPanels(prog);
-  draw(performance.now());
+  render(performance.now());
   paintRail(prog);
   hint.style.opacity = prog>0.03 ? "0" : "0.85";
 }
-
-window.addEventListener("resize", function(){ resize(); readScroll(); if(reduced) still(); }, {passive:true});
-window.addEventListener("scroll", function(){ pinned=false; readScroll(); if(reduced) still(); }, {passive:true});
-window.addEventListener("load", function(){ resize(); readScroll(); if(reduced) still(); });
-
-/* layout can settle after this script runs (webfont swap, late paint, embedded viewers),
-   so re-measure whenever the host box changes size */
-if(window.ResizeObserver){
-  new ResizeObserver(function(){
-    if(host.clientWidth!==W || host.clientHeight!==H){ resize(); readScroll(); if(reduced) still(); }
-  }).observe(host);
+function wireScroll(){
+  window.addEventListener("resize", function(){ resize(); readScroll(); if(reduced) still(); }, {passive:true});
+  window.addEventListener("scroll", function(){ pinned=false; readScroll(); if(reduced) still(); }, {passive:true});
+  window.addEventListener("load", function(){ resize(); readScroll(); if(reduced) still(); });
+  if(window.ResizeObserver){
+    new ResizeObserver(function(){
+      if(host.clientWidth!==W||host.clientHeight!==H){ resize(); readScroll(); if(reduced) still(); }
+    }).observe(host);
+  }
 }
 
-resize();
-readScroll();
-prog=target;
-if(reduced){ still(); } else { requestAnimationFrame(frame); }
+/* a driver that rejects the shaders must degrade to the poster, never to a blank page */
+try{
+  setup();
+  resize();
+  wireScroll();
+  readScroll();
+  prog=target;
+  if(reduced){ still(); } else { requestAnimationFrame(frame); }
+}catch(err){
+  window.__FAERR = String(err && err.message || err);
+  document.body.classList.remove("gl");
+  if(canvas.parentNode) canvas.parentNode.removeChild(canvas);
+  startPlain();
+}
 
-/* QA handle (SOP §15). FA.at(0.42) paints one exact scroll state without touching
-   the scrollbar, FA.png() hands back that still. Used for social cards and for
-   the pre publish verification. Costs nothing at runtime. */
+/* QA handle (SOP §15). FA.at(0.42) paints one exact state without touching
+   the scrollbar, FA.png() hands back that still, and #p=0.42 opens straight
+   into it. Used for social cards and for the pre publish verification. */
 window.FA = {
-  at:function(v){ pinned=true; target=prog=clamp(v,0,1); resize(); paintPanels(prog); draw(performance.now()); paintRail(prog); return {w:W,h:H,prog:prog}; },
-  png:function(){ return canvas.toDataURL("image/png"); }
+  at:function(v){
+    pinned=true; target=prog=Math.max(0,Math.min(1,v));
+    resize(); paintPanels(prog);
+    var s=desiredShift(); shiftX=s[0]; shiftY=s[1];   // settle the eased framing so a still matches the live view
+    render(performance.now()); paintRail(prog);
+    return {w:W,h:H,prog:prog,blocks:blocks.length,verts:vertCount};
+  },
+  png:function(){ return canvas.toDataURL("image/png"); },
+  stats:function(){ return {blocks:blocks.length, verts:vertCount, tris:vertCount/3, drawCalls:2}; }
 };
-/* #p=0.42 opens straight into that state, so any stage can be linked or captured */
 var hp=/[#&]p=([0-9.]+)/.exec(location.hash||"");
 if(hp){ FA.at(parseFloat(hp[1])); }
 
