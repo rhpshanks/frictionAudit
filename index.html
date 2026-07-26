@@ -223,6 +223,49 @@ body.js:not(.gl) #scene{
     var(--base-night);
 }
 
+/* ---------- contact panel ---------- */
+.sheet{position:fixed;inset:0;z-index:60;display:none;place-items:center;padding:20px}
+.sheet.open{display:grid}
+.sheet-veil{position:absolute;inset:0;background:rgba(6,9,13,.74);-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px)}
+.sheet-card{
+  position:relative;width:min(430px,100%);
+  background:linear-gradient(135deg,#151D28,#0C1218);
+  border:1px solid rgba(122,138,153,.24);border-radius:20px;
+  padding:clamp(24px,4vw,32px);
+  box-shadow:0 30px 80px rgba(0,0,0,.62);
+}
+.sheet-card h3{font-size:24px;margin-bottom:10px}
+.sheet-note{font-size:14.5px;color:#C6D2DC;margin-bottom:22px}
+.sheet-x{
+  position:absolute;top:14px;right:14px;width:32px;height:32px;line-height:1;
+  background:transparent;border:1px solid rgba(122,138,153,.28);border-radius:9px;
+  color:var(--steel-muted);font-size:17px;cursor:pointer;
+}
+.sheet-x:hover{color:var(--ice-white);border-color:var(--glacier)}
+.sheet .btn{display:block;text-align:center;width:100%;padding:13px 20px;font-size:15px}
+.sheet .btn[hidden]{display:none}   /* the class above outranks the hidden attribute on its own */
+.sheet-mail{
+  display:flex;align-items:center;gap:10px;margin:16px 0 0;
+  border:1px solid var(--slate-line);border-radius:12px;padding:11px 12px;
+  background:rgba(10,14,20,.55);
+}
+.sheet-mail code{
+  font-family:var(--mono);font-size:13px;color:var(--ice-white);
+  flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.mini{
+  font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;
+  background:transparent;border:1px solid rgba(111,217,232,.42);color:var(--glacier);
+  border-radius:8px;padding:7px 11px;cursor:pointer;flex:none;
+}
+.mini:hover{background:rgba(111,217,232,.10)}
+.mini.done{border-color:rgba(122,138,153,.34);color:var(--steel-muted)}
+.sheet-alt{
+  display:inline-block;margin-top:16px;font-family:var(--mono);font-size:11.5px;
+  letter-spacing:.05em;color:var(--steel-muted);
+}
+.sheet-alt:hover{color:var(--glacier)}
+
 /* ---------- footer ---------- */
 footer{
   position:relative;z-index:10;border-top:1px solid var(--slate-line);
@@ -279,7 +322,7 @@ body.js footer{display:none}
       <p class="lede">I take your signup, payment and mobile flow apart, mark every snag, and hand back a ranked fix list you can act on the same day.</p>
       <div class="cta-row">
         <a class="btn" href="#offer">See the price</a>
-        <a class="btn btn-ghost" href="#offer">What you get</a>
+        <a class="btn btn-ghost" href="#delivery">What you get</a>
       </div>
     </div>
   </section>
@@ -308,7 +351,7 @@ body.js footer{display:none}
     </div>
   </section>
 
-  <section class="panel" data-in=".505" data-out=".675" data-side="right">
+  <section class="panel" id="delivery" data-in=".505" data-out=".675" data-side="right">
     <div class="panel-in">
       <span class="eyebrow">Delivered in 48 hours</span>
       <h2>What lands in your inbox.</h2>
@@ -354,6 +397,22 @@ body.js footer{display:none}
 </main>
 </div>
 
+<div class="sheet" id="contact" role="dialog" aria-modal="true" aria-labelledby="contactTitle" aria-hidden="true">
+  <div class="sheet-veil" data-close></div>
+  <div class="sheet-card">
+    <button class="sheet-x" type="button" data-close aria-label="Close">&times;</button>
+    <span class="eyebrow">Book an audit</span>
+    <h3 id="contactTitle">Two ways to reach me.</h3>
+    <p class="sheet-note">Send the link to the flow you want inspected. The teardown lands back with you within two working days.</p>
+    <a class="btn" id="waLink" href="#" hidden>Message on WhatsApp</a>
+    <div class="sheet-mail">
+      <code id="mailText">hello@frictionaudit.net</code>
+      <button class="mini" type="button" id="copyMail">Copy</button>
+    </div>
+    <a class="sheet-alt" id="mailLink" href="mailto:hello@frictionaudit.net?subject=Audit%20request">Or open it in your mail app</a>
+  </div>
+</div>
+
 <footer>
   <span>FRICTIONAUDIT.NET</span>
   <span>hello@frictionaudit.net</span>
@@ -361,6 +420,93 @@ body.js footer{display:none}
 </footer>
 
 <script>
+/* ============================================================
+   Contact panel. Deliberately separate from the renderer below, so a
+   scene failure can never take the one thing that earns money with it.
+   ============================================================ */
+(function(){
+"use strict";
+
+/* ---- the only two values to maintain ---- */
+var WA   = "";                                  // WhatsApp number, digits only, country code first,
+                                                // no plus and no spaces, e.g. "923001234567".
+                                                // Left empty the button stays hidden and mail carries it.
+var MAIL = "hello@frictionaudit.net";
+var MSG  = "Hi, I would like a FrictionAudit. Here is the flow I want inspected: ";
+
+var sheet=document.getElementById("contact");
+if(!sheet) return;
+var waLink=document.getElementById("waLink"),
+    mailText=document.getElementById("mailText"),
+    mailLink=document.getElementById("mailLink"),
+    copyBtn=document.getElementById("copyMail"),
+    lastTrigger=null;
+
+mailText.textContent=MAIL;
+mailLink.href="mailto:"+MAIL+"?subject="+encodeURIComponent("Audit request");
+if(/^\d{8,15}$/.test(WA)){
+  waLink.href="https://wa.me/"+WA+"?text="+encodeURIComponent(MSG);
+  waLink.target="_blank";
+  waLink.rel="noopener";
+  waLink.hidden=false;
+}
+if(waLink.hidden){                              // the heading must not promise a route that is not on offer
+  document.getElementById("contactTitle").textContent="Send me the link.";
+}
+
+function open(trigger){
+  lastTrigger=trigger||null;
+  sheet.classList.add("open");
+  sheet.setAttribute("aria-hidden","false");
+  var first = waLink.hidden ? copyBtn : waLink;
+  try{ first.focus(); }catch(e){}
+}
+function close(){
+  sheet.classList.remove("open");
+  sheet.setAttribute("aria-hidden","true");
+  if(lastTrigger){ try{ lastTrigger.focus(); }catch(e){} }
+  if(location.hash==="#contact"){
+    history.replaceState(null,"",location.pathname+location.search);
+  }
+}
+
+/* every mail link on the page becomes a panel trigger, so nothing depends on a
+   mail client being wired up. Without JavaScript they stay plain mailto links. */
+document.addEventListener("click", function(ev){
+  var t=ev.target;
+  if(!t || !t.closest) return;
+  if(t.closest("[data-close]")){ ev.preventDefault(); close(); return; }
+  var a=t.closest('a[href^="mailto:"]');
+  if(a && !a.closest("#contact")){ ev.preventDefault(); open(a); }
+});
+document.addEventListener("keydown", function(ev){
+  if(ev.key==="Escape" && sheet.classList.contains("open")) close();
+});
+
+copyBtn.addEventListener("click", function(){
+  var done=function(){
+    copyBtn.textContent="Copied";
+    copyBtn.classList.add("done");
+    setTimeout(function(){ copyBtn.textContent="Copy"; copyBtn.classList.remove("done"); }, 2000);
+  };
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(MAIL).then(done, select);
+  }else{ select(); }
+  function select(){                       // older browsers, or a denied clipboard
+    try{
+      var r=document.createRange(); r.selectNodeContents(mailText);
+      var s=window.getSelection(); s.removeAllRanges(); s.addRange(r);
+      done();
+    }catch(e){}
+  }
+});
+
+if(location.hash==="#contact") open(null);      // frictionaudit.net/#contact opens straight into it
+window.addEventListener("hashchange", function(){
+  if(location.hash==="#contact") open(null);
+});
+})();
+
 (function(){
 "use strict";
 
@@ -748,6 +894,33 @@ function paintPanels(p){
     activeSide = top<0 ? "none" : panels[top].el.getAttribute("data-side");
   }
 }
+/* In the pinned layout every panel is position:fixed, so a plain #hash link has
+   nothing to jump to and the button reads as dead. Translate the target into the
+   scroll position that brings its card up instead. */
+function bandCenter(id){
+  if(id==="top") return 0;
+  for(var i=0;i<panels.length;i++){
+    if(panels[i].el.id===id) return (Math.max(0,panels[i].a)+panels[i].b)/2;
+  }
+  return null;
+}
+document.addEventListener("click", function(ev){
+  var a = ev.target && ev.target.closest && ev.target.closest('a[href^="#"]');
+  if(!a || a.closest("#contact")) return;
+  var id = a.getAttribute("href").slice(1);
+  if(!id) return;
+  var c = bandCenter(id);
+  if(c===null) return;
+  ev.preventDefault();
+  var max = document.documentElement.scrollHeight - window.innerHeight;
+  if(max<=0) return;
+  if(!reduced && ("scrollBehavior" in document.documentElement.style)){
+    window.scrollTo({top: max*c, behavior:"smooth"});
+  }else{
+    window.scrollTo(0, max*c);          // older engines ignore the object form entirely
+  }
+});
+
 function clearOfPanel(x,y,w,h){
   if(!activeRect) return true;
   return x+w<activeRect.left-10 || x>activeRect.right+10 || y+h<activeRect.top-10 || y>activeRect.bottom+10;
