@@ -233,6 +233,9 @@ body.js:not(.gl) #scene{
   border:1px solid rgba(122,138,153,.24);border-radius:20px;
   padding:clamp(24px,4vw,32px);
   box-shadow:0 30px 80px rgba(0,0,0,.62);
+  max-height:calc(100vh - 40px);
+  max-height:calc(100dvh - 40px);     /* a short phone must still reach the send button */
+  overflow-y:auto;
 }
 .sheet-card h3{font-size:24px;margin-bottom:10px}
 .sheet-note{font-size:14.5px;color:#C6D2DC;margin-bottom:22px}
@@ -265,6 +268,37 @@ body.js:not(.gl) #scene{
   letter-spacing:.05em;color:var(--steel-muted);
 }
 .sheet-alt:hover{color:var(--glacier)}
+
+/* ---------- request form ---------- */
+.field{margin:0 0 13px}
+.field label{
+  display:block;font-family:var(--mono);font-size:10.5px;letter-spacing:.13em;
+  text-transform:uppercase;color:var(--steel-muted);margin-bottom:6px;
+}
+.field input,.field textarea{
+  width:100%;font-family:var(--body);font-size:14.5px;color:var(--ice-white);
+  background:rgba(10,14,20,.62);border:1px solid var(--slate-line);border-radius:10px;
+  padding:11px 13px;transition:border-color .2s var(--ease);
+}
+.field textarea{resize:vertical;min-height:74px;line-height:1.45}
+.field input::placeholder,.field textarea::placeholder{color:#5C6B7A}
+.field input:focus,.field textarea:focus{outline:none;border-color:var(--glacier)}
+.field input:user-invalid,.field textarea:user-invalid{border-color:var(--alert-coral)}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
+#sendBtn[disabled]{opacity:.55;cursor:progress}
+.formnote{
+  font-family:var(--mono);font-size:11px;letter-spacing:.04em;color:var(--steel-muted);
+  margin:12px 0 0;line-height:1.5;
+}
+.status{margin:14px 0 0;font-size:14px;line-height:1.5}
+.status.good{color:var(--glacier)}
+.status.bad{color:var(--alert-coral)}
+.sent-wrap{text-align:center;padding:6px 0 2px}
+.sent-wrap .tick{
+  position:static;transform:none;display:inline-flex;align-items:center;justify-content:center;
+  width:52px;height:52px;border-radius:50%;border:2px solid var(--glacier);
+  color:var(--glacier);font-size:24px;margin-bottom:14px;
+}
 
 /* ---------- footer ---------- */
 footer{
@@ -401,21 +435,61 @@ body.js footer{display:none}
   <div class="sheet-veil" data-close></div>
   <div class="sheet-card">
     <button class="sheet-x" type="button" data-close aria-label="Close">&times;</button>
-    <span class="eyebrow">Book an audit</span>
-    <h3 id="contactTitle">Two ways to reach me.</h3>
-    <p class="sheet-note">Send the link to the flow you want inspected. The teardown lands back with you within two working days.</p>
-    <a class="btn" id="waLink" href="#" hidden>Message on WhatsApp</a>
-    <div class="sheet-mail">
-      <code id="mailText">hello@frictionaudit.net</code>
-      <button class="mini" type="button" id="copyMail">Copy</button>
+    <div id="sheetBody">
+      <span class="eyebrow">Book an audit</span>
+      <h3 id="contactTitle">Send me the link.</h3>
+      <p class="sheet-note">Two working days from now you get the recording and the ranked fix list.</p>
+
+      <form id="auditForm" action="https://formsubmit.co/hsyz2019@gmail.com" method="POST" novalidate>
+        <div class="field">
+          <label for="fName">Your name</label>
+          <input id="fName" name="name" type="text" required autocomplete="name" placeholder="Ayesha Khan">
+        </div>
+        <div class="field">
+          <label for="fMail">Email for the teardown</label>
+          <input id="fMail" name="email" type="email" required autocomplete="email" placeholder="you@company.com">
+        </div>
+        <div class="field">
+          <label for="fUrl">Link to the flow</label>
+          <input id="fUrl" name="url" type="url" required placeholder="https://yourproduct.com/signup">
+        </div>
+        <div class="field">
+          <label for="fNote">What worries you most (optional)</label>
+          <textarea id="fNote" name="notes" rows="3" placeholder="Signups start but few finish."></textarea>
+        </div>
+
+        <input class="hp" type="text" name="_honey" tabindex="-1" autocomplete="off" aria-hidden="true">
+        <input type="hidden" name="_subject" value="Audit request from frictionaudit.net">
+        <input type="hidden" name="_captcha" value="false">
+        <input type="hidden" name="_next" value="https://frictionaudit.net/?sent=1">
+
+        <button class="btn" type="submit" id="sendBtn">Send the request</button>
+        <p class="status" id="formStatus" role="status" aria-live="polite"></p>
+      </form>
+
+      <a class="btn btn-ghost" id="waLink" href="#" hidden style="margin-top:12px">Message on WhatsApp</a>
+      <p class="formnote">Rather mail it yourself?</p>
+      <div class="sheet-mail">
+        <code id="mailText">hsyz2019@gmail.com</code>
+        <button class="mini" type="button" id="copyMail">Copy</button>
+      </div>
+      <a class="sheet-alt" id="mailLink" href="mailto:hsyz2019@gmail.com?subject=Audit%20request">Or open it in your mail app</a>
     </div>
-    <a class="sheet-alt" id="mailLink" href="mailto:hello@frictionaudit.net?subject=Audit%20request">Or open it in your mail app</a>
+
+    <div id="sheetSent" hidden>
+      <div class="sent-wrap">
+        <div class="tick">&#10003;</div>
+        <h3>Request received.</h3>
+        <p class="sheet-note">A reply lands with you inside one working day, and the teardown itself within two. If nothing shows up, mail me directly and I will dig it up.</p>
+        <button class="btn btn-ghost" type="button" data-close>Close</button>
+      </div>
+    </div>
   </div>
 </div>
 
 <footer>
   <span>FRICTIONAUDIT.NET</span>
-  <span>hello@frictionaudit.net</span>
+  <span>hsyz2019@gmail.com</span>
   <span>Built to load fast. It would be embarrassing otherwise.</span>
 </footer>
 
@@ -431,7 +505,9 @@ body.js footer{display:none}
 var WA   = "";                                  // WhatsApp number, digits only, country code first,
                                                 // no plus and no spaces, e.g. "923001234567".
                                                 // Left empty the button stays hidden and mail carries it.
-var MAIL = "hello@frictionaudit.net";
+/* hello@frictionaudit.net has no MX records yet, so mail to it bounces. Until a
+   mailbox exists for the domain this points at the address that does receive. */
+var MAIL = "hsyz2019@gmail.com";
 var MSG  = "Hi, I would like a FrictionAudit. Here is the flow I want inspected: ";
 
 var sheet=document.getElementById("contact");
@@ -450,25 +526,71 @@ if(/^\d{8,15}$/.test(WA)){
   waLink.rel="noopener";
   waLink.hidden=false;
 }
-if(waLink.hidden){                              // the heading must not promise a route that is not on offer
-  document.getElementById("contactTitle").textContent="Send me the link.";
+var form=document.getElementById("auditForm"),
+    sendBtn=document.getElementById("sendBtn"),
+    statusEl=document.getElementById("formStatus"),
+    body=document.getElementById("sheetBody"),
+    sentPane=document.getElementById("sheetSent");
+
+/* same relay, JSON flavour. The plain form action stays in the markup so a
+   visitor without JavaScript still posts and gets sent back by _next. */
+var AJAX = form.getAttribute("action").replace("formsubmit.co/","formsubmit.co/ajax/");
+
+function showSent(){
+  body.hidden=true; sentPane.hidden=false;
+  var b=sentPane.querySelector(".btn");
+  if(b){ try{ b.focus(); }catch(e){} }
+}
+function showForm(){
+  sentPane.hidden=true; body.hidden=false;
+  sendBtn.disabled=false; sendBtn.textContent="Send the request";
+  statusEl.textContent=""; statusEl.className="status";
+  try{ form.reset(); }catch(e){}
 }
 
 function open(trigger){
   lastTrigger=trigger||null;
   sheet.classList.add("open");
   sheet.setAttribute("aria-hidden","false");
-  var first = waLink.hidden ? copyBtn : waLink;
-  try{ first.focus(); }catch(e){}
+  var first = sentPane.hidden ? document.getElementById("fName") : sentPane.querySelector(".btn");
+  try{ first.focus({preventScroll:true}); }catch(e){ try{ first.focus(); }catch(e2){} }
 }
 function close(){
   sheet.classList.remove("open");
   sheet.setAttribute("aria-hidden","true");
   if(lastTrigger){ try{ lastTrigger.focus(); }catch(e){} }
+  if(!sentPane.hidden) showForm();          // reopening should offer a fresh request
   if(location.hash==="#contact"){
     history.replaceState(null,"",location.pathname+location.search);
   }
 }
+
+form.addEventListener("submit", function(ev){
+  ev.preventDefault();
+  if(!form.reportValidity()) return;
+
+  var data={};
+  new FormData(form).forEach(function(v,k){ data[k]=v; });
+  if(data._honey){ showSent(); return; }    // a bot filled the hidden field: say nothing, send nothing
+
+  sendBtn.disabled=true;
+  sendBtn.textContent="Sending";
+  statusEl.textContent=""; statusEl.className="status";
+
+  fetch(AJAX,{
+    method:"POST",
+    headers:{"Content-Type":"application/json","Accept":"application/json"},
+    body:JSON.stringify(data)
+  }).then(function(r){
+    if(!r.ok) throw new Error("status "+r.status);
+    showSent();
+  }).catch(function(){
+    sendBtn.disabled=false;
+    sendBtn.textContent="Send the request";
+    statusEl.className="status bad";
+    statusEl.textContent="That did not go through. Mail the link to "+MAIL+" and I will pick it up from there.";
+  });
+});
 
 /* every mail link on the page becomes a panel trigger, so nothing depends on a
    mail client being wired up. Without JavaScript they stay plain mailto links. */
@@ -501,6 +623,8 @@ copyBtn.addEventListener("click", function(){
   }
 });
 
+/* the no-JavaScript path posts natively and comes back with ?sent=1 */
+if(/[?&]sent=1/.test(location.search)){ open(null); showSent(); }
 if(location.hash==="#contact") open(null);      // frictionaudit.net/#contact opens straight into it
 window.addEventListener("hashchange", function(){
   if(location.hash==="#contact") open(null);
