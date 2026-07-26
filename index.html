@@ -247,28 +247,6 @@ body.js:not(.gl) #scene{
 .sheet-x:hover{color:var(--ice-white);border-color:var(--glacier)}
 .sheet .btn{display:block;text-align:center;width:100%;padding:13px 20px;font-size:15px}
 .sheet .btn[hidden]{display:none}   /* the class above outranks the hidden attribute on its own */
-.sheet-mail{
-  display:flex;align-items:center;gap:10px;margin:16px 0 0;
-  border:1px solid var(--slate-line);border-radius:12px;padding:11px 12px;
-  background:rgba(10,14,20,.55);
-}
-.sheet-mail code{
-  font-family:var(--mono);font-size:13px;color:var(--ice-white);
-  flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
-}
-.mini{
-  font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;
-  background:transparent;border:1px solid rgba(111,217,232,.42);color:var(--glacier);
-  border-radius:8px;padding:7px 11px;cursor:pointer;flex:none;
-}
-.mini:hover{background:rgba(111,217,232,.10)}
-.mini.done{border-color:rgba(122,138,153,.34);color:var(--steel-muted)}
-.sheet-alt{
-  display:inline-block;margin-top:16px;font-family:var(--mono);font-size:11.5px;
-  letter-spacing:.05em;color:var(--steel-muted);
-}
-.sheet-alt:hover{color:var(--glacier)}
-
 /* ---------- request form ---------- */
 .field{margin:0 0 13px}
 .field label{
@@ -405,8 +383,8 @@ body.js footer{display:none}
       <div class="intro"><i></i>First three clients pay $99</div>
       <p class="lede">Send the link, get the teardown back within two working days. No meeting, no retainer, no scope talk.</p>
       <div class="cta-row">
-        <a class="btn" href="mailto:hello@frictionaudit.net?subject=Audit%20request">Book an audit</a>
-        <a class="btn btn-ghost" href="mailto:hello@frictionaudit.net?subject=Question">Ask a question</a>
+        <a class="btn" href="#contact" data-contact>Book an audit</a>
+        <a class="btn btn-ghost" href="#contact" data-contact>Ask a question</a>
       </div>
       <p class="fineprint">Payment on delivery for the first three clients. If the list gives you nothing worth building, you pay nothing.</p>
     </div>
@@ -423,7 +401,7 @@ body.js footer{display:none}
         <div class="slot">Testimonial slot 3 // replace after audit three</div>
       </div>
       <div class="cta-row" style="margin-top:22px">
-        <a class="btn" href="mailto:hello@frictionaudit.net?subject=Audit%20request">Book an audit</a>
+        <a class="btn" href="#contact" data-contact>Book an audit</a>
       </div>
     </div>
   </section>
@@ -440,7 +418,7 @@ body.js footer{display:none}
       <h3 id="contactTitle">Send me the link.</h3>
       <p class="sheet-note">Two working days from now you get the recording and the ranked fix list.</p>
 
-      <form id="auditForm" action="https://formsubmit.co/hsyz2019@gmail.com" method="POST" novalidate>
+      <form id="auditForm" method="POST" novalidate>
         <div class="field">
           <label for="fName">Your name</label>
           <input id="fName" name="name" type="text" required autocomplete="name" placeholder="Ayesha Khan">
@@ -468,12 +446,7 @@ body.js footer{display:none}
       </form>
 
       <a class="btn btn-ghost" id="waLink" href="#" hidden style="margin-top:12px">Message on WhatsApp</a>
-      <p class="formnote">Rather mail it yourself?</p>
-      <div class="sheet-mail">
-        <code id="mailText">hsyz2019@gmail.com</code>
-        <button class="mini" type="button" id="copyMail">Copy</button>
-      </div>
-      <a class="sheet-alt" id="mailLink" href="mailto:hsyz2019@gmail.com?subject=Audit%20request">Or open it in your mail app</a>
+      <p class="formnote">The request goes straight to me. Nothing else on this page collects anything.</p>
     </div>
 
     <div id="sheetSent" hidden>
@@ -489,7 +462,7 @@ body.js footer{display:none}
 
 <footer>
   <span>FRICTIONAUDIT.NET</span>
-  <span>hsyz2019@gmail.com</span>
+  <span>Requests go through the form on this page</span>
   <span>Built to load fast. It would be embarrassing otherwise.</span>
 </footer>
 
@@ -501,25 +474,25 @@ body.js footer{display:none}
 (function(){
 "use strict";
 
-/* ---- the only two values to maintain ---- */
+/* ---- the only values to maintain ---- */
 var WA   = "";                                  // WhatsApp number, digits only, country code first,
                                                 // no plus and no spaces, e.g. "923001234567".
-                                                // Left empty the button stays hidden and mail carries it.
-/* hello@frictionaudit.net has no MX records yet, so mail to it bounces. Until a
-   mailbox exists for the domain this points at the address that does receive. */
-var MAIL = "hsyz2019@gmail.com";
+                                                // Left empty the button stays hidden.
 var MSG  = "Hi, I would like a FrictionAudit. Here is the flow I want inspected: ";
+
+/* The inbox never appears in the markup and never appears on screen. Assembling it
+   here keeps it away from the harvesters that scrape raw HTML for addresses. Anyone
+   reading this script still finds it, so treat this as spam reduction, not secrecy.
+   The real removal is the relay alias: once FormSubmit issues one, put it in RELAY
+   and delete the two parts below. */
+var RELAY = "";                                 // e.g. "a1b2c3d4e5f6..." from the activation mail
+var BOX   = ["hsyz2019", "gmail", "com"];
 
 var sheet=document.getElementById("contact");
 if(!sheet) return;
 var waLink=document.getElementById("waLink"),
-    mailText=document.getElementById("mailText"),
-    mailLink=document.getElementById("mailLink"),
-    copyBtn=document.getElementById("copyMail"),
     lastTrigger=null;
 
-mailText.textContent=MAIL;
-mailLink.href="mailto:"+MAIL+"?subject="+encodeURIComponent("Audit request");
 if(/^\d{8,15}$/.test(WA)){
   waLink.href="https://wa.me/"+WA+"?text="+encodeURIComponent(MSG);
   waLink.target="_blank";
@@ -532,9 +505,11 @@ var form=document.getElementById("auditForm"),
     body=document.getElementById("sheetBody"),
     sentPane=document.getElementById("sheetSent");
 
-/* same relay, JSON flavour. The plain form action stays in the markup so a
-   visitor without JavaScript still posts and gets sent back by _next. */
-var AJAX = form.getAttribute("action").replace("formsubmit.co/","formsubmit.co/ajax/");
+/* Build the endpoint at run time and hand it to the form, so the native POST still
+   carries a valid target while the markup itself stays clean. */
+var TARGET = RELAY || (BOX[0] + String.fromCharCode(64) + BOX[1] + "." + BOX[2]);
+var AJAX   = "https://formsubmit.co/ajax/" + TARGET;
+form.setAttribute("action", "https://formsubmit.co/" + TARGET);
 
 function showSent(){
   body.hidden=true; sentPane.hidden=false;
@@ -588,39 +563,22 @@ form.addEventListener("submit", function(ev){
     sendBtn.disabled=false;
     sendBtn.textContent="Send the request";
     statusEl.className="status bad";
-    statusEl.textContent="That did not go through. Mail the link to "+MAIL+" and I will pick it up from there.";
+    statusEl.textContent="That did not go through. Try once more, and if it still refuses, reach me on LinkedIn.";
+    if(!waLink.hidden) statusEl.textContent="That did not go through. Try once more, or send it over WhatsApp.";
   });
 });
 
-/* every mail link on the page becomes a panel trigger, so nothing depends on a
-   mail client being wired up. Without JavaScript they stay plain mailto links. */
+/* the calls to action open the panel. They stay #contact links, so with JavaScript
+   off they simply target the panel rather than pointing at a mail client. */
 document.addEventListener("click", function(ev){
   var t=ev.target;
   if(!t || !t.closest) return;
   if(t.closest("[data-close]")){ ev.preventDefault(); close(); return; }
-  var a=t.closest('a[href^="mailto:"]');
+  var a=t.closest('a[href="#contact"], [data-contact]');
   if(a && !a.closest("#contact")){ ev.preventDefault(); open(a); }
 });
 document.addEventListener("keydown", function(ev){
   if(ev.key==="Escape" && sheet.classList.contains("open")) close();
-});
-
-copyBtn.addEventListener("click", function(){
-  var done=function(){
-    copyBtn.textContent="Copied";
-    copyBtn.classList.add("done");
-    setTimeout(function(){ copyBtn.textContent="Copy"; copyBtn.classList.remove("done"); }, 2000);
-  };
-  if(navigator.clipboard && navigator.clipboard.writeText){
-    navigator.clipboard.writeText(MAIL).then(done, select);
-  }else{ select(); }
-  function select(){                       // older browsers, or a denied clipboard
-    try{
-      var r=document.createRange(); r.selectNodeContents(mailText);
-      var s=window.getSelection(); s.removeAllRanges(); s.addRange(r);
-      done();
-    }catch(e){}
-  }
 });
 
 /* the no-JavaScript path posts natively and comes back with ?sent=1 */
